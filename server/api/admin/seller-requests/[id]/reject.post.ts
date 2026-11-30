@@ -3,9 +3,10 @@ import { defineEventHandler, getRouterParam, createError } from 'h3'
 import { requireAdmin } from '../../../../utils/auth'
 import { query } from '../../../../services/db'
 import { sendEmail } from '../../../../services/email'
+import { decideSellerRequest } from '../../../../services/sellerHistory'
 
 export default defineEventHandler(async (event) => {
-  await requireAdmin(event)
+  const admin = await requireAdmin(event)
   const userId = Number(getRouterParam(event, 'id'))
 
   const result = await query(
@@ -19,8 +20,9 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, statusMessage: 'Demande introuvable ou déjà traitée' })
   }
 
-  // Notification email (si RESEND_API_KEY configuré)
   const refused = result.rows[0]
+  await decideSellerRequest(userId, 'refused', admin.displayName || admin.email || 'admin')
+  // Notification email (si RESEND_API_KEY configuré)
   await sendEmail(
     refused.email,
     'Votre demande de compte vendeur - GSA Store',

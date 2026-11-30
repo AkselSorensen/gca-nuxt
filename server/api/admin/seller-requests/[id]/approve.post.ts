@@ -3,10 +3,11 @@ import { defineEventHandler, getRouterParam, createError } from 'h3'
 import { requireAdmin } from '../../../../utils/auth'
 import { query } from '../../../../services/db'
 import { sendEmail } from '../../../../services/email'
+import { decideSellerRequest } from '../../../../services/sellerHistory'
 
 export default defineEventHandler(async (event) => {
   try {
-    await requireAdmin(event)
+    const admin = await requireAdmin(event)
     const userId = Number(getRouterParam(event, 'id'))
     if (!userId) throw createError({ statusCode: 400, statusMessage: 'Invalid user id' })
 
@@ -21,8 +22,9 @@ export default defineEventHandler(async (event) => {
       throw createError({ statusCode: 404, statusMessage: 'Demande introuvable ou déjà traitée' })
     }
 
-    // Notification email (si RESEND_API_KEY configuré)
     const approved = result.rows[0]
+    await decideSellerRequest(userId, 'approved', admin.displayName || admin.email || 'admin')
+    // Notification email (si RESEND_API_KEY configuré)
     await sendEmail(
       approved.email,
       'Votre compte vendeur est activé - GSA Store',

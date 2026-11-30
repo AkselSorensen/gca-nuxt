@@ -178,15 +178,50 @@
       <!-- Demandes Vendeurs -->
       <div v-if="activeTab === 'sellers'" class="tab-content">
         <div class="tab-header">
-          <h2>Demandes vendeurs</h2>
+          <h2>{{ sellerView === 'history' ? 'Historique des vendeurs' : 'Demandes vendeurs' }}</h2>
           <div class="tab-actions">
-            <span v-if="sellerRequests.length" class="tab-badge">{{ sellerRequests.length }} en attente</span>
-            <button class="admin-btn-icon" @click="loadSellerRequests" title="Rafraîchir">
+            <div class="seg-switch" role="tablist">
+              <button type="button" :class="{ on: sellerView === 'pending' }" @click="sellerView = 'pending'">En attente<span v-if="sellerRequests.length" class="seg-count">{{ sellerRequests.length }}</span></button>
+              <button type="button" :class="{ on: sellerView === 'history' }" @click="openSellerHistory">Historique</button>
+            </div>
+            <button class="admin-btn-icon" @click="sellerView === 'history' ? loadSellerHistory() : loadSellerRequests()" title="Rafraîchir">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
             </button>
           </div>
         </div>
-        <div class="table-wrap">
+        <div v-if="sellerView === 'history'">
+          <div class="hist-toolbar">
+            <input v-model="historySearch" class="hist-search" placeholder="Rechercher (nom, email, boutique, Discord)…" />
+            <div class="hist-filters">
+              <button v-for="f in historyFilters" :key="f.id" type="button" :class="{ on: historyFilter === f.id }" @click="historyFilter = f.id as any">{{ f.label }} <span>{{ f.count }}</span></button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table v-if="filteredHistory.length" class="admin-table">
+              <thead><tr><th>Vendeur</th><th>Boutique</th><th>Discord</th><th>Demande</th><th>Statut</th><th>Contrat vendeur</th><th>Décision</th></tr></thead>
+              <tbody>
+                <tr v-for="h in filteredHistory" :key="h.id">
+                  <td><strong>{{ h.displayName || h.email }}</strong><br /><small class="hist-sub">{{ h.email }}</small></td>
+                  <td>{{ h.shopName || '-' }}</td>
+                  <td>{{ h.discordTag || '-' }}</td>
+                  <td>{{ fmtDateTime(h.requestedAt) }}</td>
+                  <td><span class="hist-badge" :class="h.status">{{ h.status === 'approved' ? 'Accepté' : h.status === 'refused' ? 'Refusé' : 'En attente' }}</span></td>
+                  <td>
+                    <template v-if="h.termsAccepted">
+                      <span class="hist-badge approved">✓ Accepté</span><br />
+                      <small class="hist-sub" :title="h.userAgent || ''">{{ fmtDateTime(h.termsAcceptedAt) }}<template v-if="h.ip"> · IP {{ h.ip }}</template><template v-if="h.source === 'register'"> · à l'inscription</template></small>
+                    </template>
+                    <span v-else-if="h.source === 'import'" class="hist-badge none" title="Ce vendeur existait avant la mise en place de l'historique : la preuve n'a pas été conservée">Non enregistré (ancien)</span>
+                    <span v-else class="hist-badge refused">Non accepté</span>
+                  </td>
+                  <td><template v-if="h.decidedAt">{{ fmtDateTime(h.decidedAt) }}<br /><small class="hist-sub">par {{ h.decidedBy || '-' }}</small></template><template v-else>-</template></td>
+                </tr>
+              </tbody>
+            </table>
+            <div v-else class="empty-tab">{{ historyLoading ? 'Chargement…' : 'Aucune demande dans cet historique.' }}</div>
+          </div>
+        </div>
+        <div v-if="sellerView === 'pending'" class="table-wrap">
           <table v-if="sellerRequests.length" class="admin-table">
             <thead><tr><th>Email</th><th>Boutique</th><th>Description</th><th>Discord</th><th>Date</th><th>Actions</th></tr></thead>
             <tbody>
@@ -1144,6 +1179,47 @@ const visibleProducts = computed(() => {
 })
 const hiddenProductsCount = computed(() => products.value.filter((p: any) => p.is_hidden).length)
 const sellerRequests = ref<any[]>([])
+// Historique des demandes vendeur (avec preuve d'acceptation du contrat)
+const sellerView = ref<'pending' | 'history'>('pending')
+const sellerHistory = ref<any[]>([])
+const historyLoading = ref(false)
+const historySearch = ref('')
+const historyFilter = ref<'all' | 'approved' | 'refused' | 'pending' | 'terms'>('all')
+const historyFilters = computed(() => [
+  { id: 'all', label: 'Tous', count: sellerHistory.value.length },
+  { id: 'approved', label: 'Acceptés', count: sellerHistory.value.filter(h => h.status === 'approved').length },
+  { id: 'refused', label: 'Refusés', count: sellerHistory.value.filter(h => h.status === 'refused').length },
+  { id: 'pending', label: 'En attente', count: sellerHistory.value.filter(h => h.status === 'pending').length },
+  { id: 'terms', label: 'Contrat accepté', count: sellerHistory.value.filter(h => h.termsAccepted).length },
+])
+const filteredHistory = computed(() => {
+  const q = historySearch.value.trim().toLowerCase()
+  return sellerHistory.value.filter(h => {
+    if (historyFilter.value === 'terms') { if (!h.termsAccepted) return false }
+    else if (historyFilter.value !== 'all' && h.status !== historyFilter.value) return false
+    if (!q) return true
+    return [h.displayName, h.email, h.shopName, h.discordTag].some((v: any) => String(v || '').toLowerCase().includes(q))
+  })
+})
+function fmtDateTime(d: any) {
+  if (!d) return '-'
+  return new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+}
+async function loadSellerHistory() {
+  historyLoading.value = true
+  try {
+    const res: any = await $fetch(api + '/api/admin/seller-history', { credentials: 'include' })
+    sellerHistory.value = res.items || []
+  } catch (e: any) {
+    toastRef.value?.show('error', e?.data?.statusMessage || e?.data?.message || 'Historique indisponible')
+  } finally {
+    historyLoading.value = false
+  }
+}
+function openSellerHistory() {
+  sellerView.value = 'history'
+  loadSellerHistory()
+}
 const sellerModal = ref<any | null>(null)
 function openSellerModal(r: any) { sellerModal.value = r }
 const showProductForm = ref(false)
@@ -1588,6 +1664,7 @@ async function approveSeller(id: number) {
     await $fetch(api + '/api/admin/seller-requests/' + id + '/approve', { credentials: 'include', method: 'POST' })
     toastRef.value?.show('success', 'Vendeur approuvé ✓')
     loadSellerRequests()
+    if (sellerView.value === 'history') loadSellerHistory()
     loadFormData() // met à jour le dropdown vendeur du formulaire produit
   } catch (e: any) {
     toastRef.value?.show('error', e?.data?.message || 'Erreur')
@@ -1602,6 +1679,7 @@ async function rejectSeller(id: number) {
     await $fetch(api + '/api/admin/seller-requests/' + id + '/reject', { credentials: 'include', method: 'POST' })
     toastRef.value?.show('info', 'Vendeur refusé')
     loadSellerRequests()
+    if (sellerView.value === 'history') loadSellerHistory()
   } catch (e: any) {
     toastRef.value?.show('error', e?.data?.message || 'Erreur')
   }
@@ -1970,6 +2048,23 @@ onMounted(() => { loadProducts(); loadUsers(); loadFormData(); loadFeaturedData(
 .admin-btn-icon:hover { background:rgba(255,255,255,.05);color:var(--text); }
 .tab-badge { display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--text); }
 .tab-badge::before { content:"";width:6px;height:6px;border-radius:50%;background:#e3b565; }
+/* Bascule En attente / Historique (onglet Vendeurs) */
+.seg-switch { display:inline-flex;padding:3px;gap:2px;border:1px solid var(--border);border-radius:10px;background:var(--bg-surface); }
+.seg-switch button { display:inline-flex;align-items:center;gap:7px;padding:6px 14px;border:0;border-radius:8px;background:transparent;color:var(--text-muted);font-size:13px;font-weight:600;cursor:pointer;transition:background .15s,color .15s; }
+.seg-switch button.on { background:var(--bg-elevated);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.35); }
+.seg-count { min-width:18px;padding:1px 6px;border-radius:9px;background:#e3b565;color:#1a1305;font-size:11px;font-weight:800;text-align:center; }
+.hist-toolbar { display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px; }
+.hist-search { flex:1;min-width:220px;max-width:380px;padding:9px 12px;border:1px solid var(--border);border-radius:9px;background:var(--bg-surface);color:var(--text);font-size:13px; }
+.hist-filters { display:flex;flex-wrap:wrap;gap:6px; }
+.hist-filters button { padding:6px 11px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--text-muted);font-size:12px;font-weight:600;cursor:pointer; }
+.hist-filters button span { margin-left:4px;opacity:.7; }
+.hist-filters button.on { border-color:#6d94ff;color:var(--text);background:rgba(109,148,255,.12); }
+.hist-sub { color:var(--text-muted);font-size:11.5px; }
+.hist-badge { display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700; }
+.hist-badge.approved { background:rgba(110,231,183,.14);color:#6ee7b7; }
+.hist-badge.refused { background:rgba(248,113,113,.14);color:#f87171; }
+.hist-badge.pending { background:rgba(227,181,101,.16);color:#e3b565; }
+.hist-badge.none { background:rgba(148,163,184,.14);color:#94a3b8; }
 .btn-primary {
   display:inline-flex;align-items:center;gap:8px;
   min-height:40px;padding:0 16px;border-radius:10px;border:none;

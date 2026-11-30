@@ -321,6 +321,7 @@ async function handleRegister() {
       body.shopName = shopName.value
       body.discordTag = discord.value
       body.sellerDescription = sellerDescription.value
+      body.acceptedSellerTerms = termsAccepted.value // case « j'ai lu et j'accepte » obligatoire avant d'arriver ici
     }
     const res = await register(body)
     success.value = true

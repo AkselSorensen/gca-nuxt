@@ -145,6 +145,7 @@
                     {{ tr(`Lier mon compte Discord`, `Link my Discord account`) }}
                   </button>
                 </div>
+                <label class="seller-terms"><input v-model="sellerTerms" type="checkbox" required /> <span>{{ tr(`J'ai lu et j'accepte le`, `I have read and accept the`) }} <NuxtLink to="/contrat-vendeur" target="_blank">{{ tr(`contrat vendeur`, `seller contract`) }}</NuxtLink></span></label>
                 <button class="btn-save" type="submit" :disabled="sellerSending">
                   {{ sellerSending ? tr('Envoi...', 'Sending...') : tr('Envoyer la demande', 'Send request') }}
                 </button>
@@ -167,6 +168,7 @@
                     {{ tr(`Lier mon compte Discord`, `Link my Discord account`) }}
                   </button>
                 </div>
+                <label class="seller-terms"><input v-model="sellerTerms" type="checkbox" required /> <span>{{ tr(`J'ai lu et j'accepte le`, `I have read and accept the`) }} <NuxtLink to="/contrat-vendeur" target="_blank">{{ tr(`contrat vendeur`, `seller contract`) }}</NuxtLink></span></label>
                 <button class="btn-save" type="submit" :disabled="sellerSending">
                   {{ sellerSending ? tr('Envoi...', 'Sending...') : tr('Devenir vendeur', 'Become a seller') }}
                 </button>
@@ -201,6 +203,7 @@ const sellerError = ref(false)
 
 const form = reactive({ displayName: '', email: '', avatarUrl: '' })
 const sellerForm = reactive({ shopName: '', bio: '', discordTag: '' })
+const sellerTerms = ref(false)
 
 const isSeller = computed(() => user.value?.role === 'seller' || user.value?.role === 'admin')
 const stripeStatus = ref('loading')
@@ -293,7 +296,7 @@ async function submitSellerRequest() {
     const res = await $fetch(api + '/api/seller/request', {
       method: 'POST',
       credentials: 'include',
-      body: { shopName: sellerForm.shopName, bio: sellerForm.bio, discordTag: sellerForm.discordTag },
+      body: { shopName: sellerForm.shopName, bio: sellerForm.bio, discordTag: sellerForm.discordTag, acceptTerms: sellerTerms.value },
     })
     sellerMsg.value = res.message || tr("Demande envoyée !", "Request sent!")
     if (user.value) user.value = { ...user.value, sellerStatus: 'pending' }
@@ -378,4 +381,7 @@ async function copyId(id: string) {
 .seller-pending strong { color: #f5b342; }
 .seller-rejected strong { color: var(--red); }
 .seller-approved span, .seller-pending span, .seller-rejected span { font-size: .82rem; color: var(--text-secondary); }
+.seller-terms { display:flex;align-items:flex-start;gap:8px;font-size:.85rem;color:var(--text-secondary);margin:4px 0 12px; }
+.seller-terms input { margin-top:3px; }
+.seller-terms a { color:var(--primary,#6d94ff);text-decoration:underline; }
 </style>

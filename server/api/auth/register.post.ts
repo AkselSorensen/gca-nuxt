@@ -8,9 +8,10 @@ import { hashPassword, slugify, sanitizeUser } from '../../services/users'
 import { createSession } from '../../services/session'
 import { assertCanSignIn } from '../../services/maintenance'
 import { sendEmail, verificationEmailHtml } from '../../services/email'
+import { logSellerRequest } from '../../services/sellerHistory'
 
 export default defineEventHandler(async (event) => {
-  const { email, password, displayName, preferredLanguage, role, sellerDescription, shopName, discordTag } = await readBody(event)
+  const { email, password, displayName, preferredLanguage, role, sellerDescription, shopName, discordTag, acceptedSellerTerms } = await readBody(event)
 
   if (!email || !password || !displayName) {
     throw createError({ statusCode: 400, statusMessage: 'email, password and displayName are required' })
@@ -63,6 +64,7 @@ export default defineEventHandler(async (event) => {
   )
 
   const user = sanitizeUser(inserted.rows[0])
+  if (isSeller) await logSellerRequest(event, Number(inserted.rows[0].id), 'register', acceptedSellerTerms === true)
   await createSession(event, user)
 
   // Envoi du code par email ; en mode dev (pas de RESEND_API_KEY) on le renvoie

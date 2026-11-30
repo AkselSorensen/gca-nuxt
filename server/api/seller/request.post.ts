@@ -2,6 +2,7 @@
 import { defineEventHandler, readBody, createError } from 'h3'
 import { requireUser } from '../../utils/auth'
 import { query } from '../../services/db'
+import { logSellerRequest } from '../../services/sellerHistory'
 
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
@@ -32,6 +33,9 @@ export default defineEventHandler(async (event) => {
   if (!sellerDescription) {
     throw createError({ statusCode: 400, statusMessage: 'La description de votre activité est requise.' })
   }
+  if (body?.acceptTerms !== true) {
+    throw createError({ statusCode: 400, statusMessage: 'Vous devez accepter le contrat vendeur.' })
+  }
   if (!discordTag) {
     throw createError({ statusCode: 400, statusMessage: 'Votre tag Discord est requis.' })
   }
@@ -42,6 +46,8 @@ export default defineEventHandler(async (event) => {
      WHERE id = $4`,
     [shopName, sellerDescription, discordTag, user.id]
   )
+
+  await logSellerRequest(event, user.id, 'profile', true)
 
   return { ok: true, sellerPending: true, message: 'Demande envoyée !' }
 })
