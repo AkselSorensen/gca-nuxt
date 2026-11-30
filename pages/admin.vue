@@ -1458,6 +1458,11 @@ async function saveProduct() {
   if (!productForm.title || !productForm.price) return toastRef.value?.show('error', 'Titre et prix requis')
   if (!htmlToText(productForm.description) || !htmlToText(productForm.installation)) return toastRef.value?.show('error', 'La description et le guide d\'installation sont requis')
   const isEdit = !!editingId.value
+  // Rappel : pas de dossier zip (ni nouveau fichier, ni fichier déjà enregistré)
+  if (!uploadFile.value && !existingFile.value) {
+    const ok = window.confirm('⚠️ Aucun fichier (zip/rar/7z) n\'est joint à cet article.\n\nLes acheteurs n\'auront rien à télécharger.\n\nEnregistrer quand même ?')
+    if (!ok) return
+  }
   saving.value = true
   try {
     const payload = {
