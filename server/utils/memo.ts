@@ -5,8 +5,17 @@ const inflight = new Map<string, Promise<any>>()
 
 export async function memo<T>(key: string, ttlMs: number, load: () => Promise<T>): Promise<T> {
   const hit = store.get(key)
-  if (hit && Date.now() - hit.at < ttlMs) return hit.value as T
+  const age = hit ? Date.now() - hit.at : Infinity
+  if (hit && age < ttlMs) return hit.value as T
   const pending = inflight.get(key)
+  // Valeur un peu périmée : on la sert tout de suite et on la recalcule en arrière-plan (personne n'attend le recalcul)
+  if (hit && age < ttlMs * 20) {
+    if (!pending) {
+      const bg = load().then((value) => { store.set(key, { at: Date.now(), value }) }).catch(() => {}).finally(() => { inflight.delete(key) })
+      inflight.set(key, bg as Promise<any>)
+    }
+    return hit.value as T
+  }
   if (pending) return pending as Promise<T>
   const p = load().then((value) => {
     store.set(key, { at: Date.now(), value })

@@ -60,6 +60,12 @@
             <h1>{{ product.title }}</h1>
             <p v-if="product.shortDescription || product.short_description" class="info-subtitle">{{ product.shortDescription || product.short_description }}</p>
           </div>
+          <div v-if="locale === 'en' && productRaw && !productRaw.titleEn" class="translate-box">
+            <button type="button" class="translate-btn" :disabled="translating" @click="translateNow">
+              {{ translating ? 'Translating…' : 'Translate this product with DeepL' }}
+            </button>
+            <span v-if="translateErr" class="translate-err">{{ translateErr }}</span>
+          </div>
 
           <!-- Rating & Stats -->
           <div class="info-stats">
@@ -210,6 +216,20 @@ const fetchStamp = ref(0)
 async function reloadProduct() {
   fetchStamp.value = Date.now()
   await refresh()
+}
+// Traduction DeepL à la demande (anglais) : une seule fois par article, ensuite elle est gardée pour tout le monde
+const translating = ref(false)
+const translateErr = ref('')
+async function translateNow() {
+  if (translating.value) return
+  translating.value = true
+  translateErr.value = ''
+  try {
+    await $fetch(api + '/api/products/' + slug + '/translate', { method: 'POST', timeout: 30000 })
+    await reloadProduct()
+  } catch (e: any) {
+    translateErr.value = e?.statusCode === 429 ? 'Too many translations, try again in a while.' : 'Translation unavailable right now.'
+  } finally { translating.value = false }
 }
 const nuxtApp = useNuxtApp()
 const fromCache = import.meta.client && !nuxtApp.isHydrating && !!getCachedProduct(slug)
@@ -567,6 +587,11 @@ onMounted(async () => {
 .product-info { display:grid;gap:20px; }
 .info-header h1 { font-size:1.6rem;font-weight:900;letter-spacing:-.03em;line-height:1.2; }
 .info-subtitle { color:var(--text-secondary);font-size:.95rem;margin-top:4px; }
+.translate-box { display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0 4px; }
+.translate-btn { background:transparent;color:var(--text-primary);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:10px 16px;font-size:.9rem;font-weight:500;cursor:pointer;min-height:40px;transition:background-color .15s,border-color .15s; }
+.translate-btn:hover:not(:disabled) { background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.3); }
+.translate-btn:disabled { opacity:.6;cursor:default; }
+.translate-err { color:#e5484d;font-size:.85rem; }
 
 .info-stats { display:flex;align-items:center;gap:14px;flex-wrap:wrap; }
 .stars { display:flex;align-items:center;gap:2px; }

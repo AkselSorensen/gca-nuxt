@@ -3,26 +3,21 @@
     <HeroSection :total-products="stats.totalProducts" :total-sales="stats.totalSales" :avg-rating="stats.avgRating" :total-creators="stats.totalCreators" :total-reviews="stats.totalReviews" />
 
     <section class="section"><div class="container">
-      <div class="section-header"><h2>{{ t('home.categories') }}</h2><NuxtLink to="/catalogue" class="section-link">{{ t('home.see_all') }} →</NuxtLink></div>
+      <div class="cat-head">
+        <h2>{{ t('home.categories') }}</h2>
+        <p>{{ tr(`Maps, particules, armes et plus, tous vérifiés avant d'entrer en boutique`, `Maps, particles, weapons and more, all verified before they reach the store`) }}</p>
+      </div>
       <div ref="categoryRef" class="categories-strip">
         <NuxtLink v-for="c in categories" :key="c.slug" :to="'/catalogue?c='+c.slug" class="cat-card" :ref="el => catRefs.push(el)">
-          <div class="cat-bg" :style="{ background: c.bg }"></div>
           <div class="cat-icon" v-html="c.icon"></div>
           <div class="cat-info">
             <span class="cat-name">{{ t('category.' + c.slug) }}</span>
             <span class="cat-count">{{ c.count }} {{ c.count > 1 ? t('home.resources') : t('home.resource') }}</span>
           </div>
         </NuxtLink>
-        <NuxtLink to="/catalogue" class="cat-card cat-all">
-          <div class="cat-bg" style="background:rgba(255,255,255,0.02)"></div>
-          <div class="cat-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33"/><path d="M4.6 15a1.65 1.65 0 0 0-.33 1.82l-.06.06a2 2 0 1 0 2.83 2.83l.06-.06a1.65 1.65 0 0 1 1.82-.33"/><path d="M14 2h-4v4a2 2 0 0 0 2 2v0a2 2 0 0 0 2-2V2z"/></svg>
-          </div>
-          <div class="cat-info">
-            <span class="cat-name">{{ tr(`Tout voir`, `View all`) }}</span>
-            <span class="cat-count">{{ t('home.browse_catalog') }}</span>
-          </div>
-        </NuxtLink>
+      </div>
+      <div class="cat-more">
+        <NuxtLink to="/catalogue" class="section-link">{{ tr(`Parcourir tout le catalogue`, `Browse the whole catalog`) }} →</NuxtLink>
       </div>
     </div></section>
 
@@ -347,8 +342,8 @@ onMounted(async () => {
       .fromTo('.hero-stats', { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4 }, '-=0.1')
 
     gsap.fromTo('.cat-card',
-      { y: 30, opacity: 0, scale: 0.95 },
-      { y: 0, opacity: 1, scale: 1, stagger: { amount: 0.5, from: 'start' }, duration: 0.5, ease: 'back.out(1.4)',
+      { y: 16, opacity: 0 },
+      { y: 0, opacity: 1, stagger: { amount: 0.3, from: 'start' }, duration: 0.4, ease: 'power2.out',
         scrollTrigger: { trigger: '.categories-strip', start: 'top 85%', toggleActions: 'play none none none' }
       }
     )
@@ -398,52 +393,42 @@ onBeforeUnmount(() => {
 .section-link { color:var(--primary); font-size:.82rem; font-weight:600; text-decoration:none; opacity:.85; }
 .section-link:hover { opacity:1; }
 
-/* Categories strip */
+/* Categories */
+.cat-head { text-align:center; margin-bottom:40px; }
+.cat-head h2 { margin:0; font-size:2rem; line-height:1.15; font-weight:500; letter-spacing:-0.03em; }
+.cat-head p { margin:12px 0 0; color:var(--text-secondary); font-size:1rem; line-height:1.5; }
 .categories-strip {
-  display: flex;
-  flex-wrap: wrap; /* toutes les catégories visibles, pas de scroll caché */
-  gap: 10px;
-  padding: 4px 0 8px;
-}
-.categories-strip::-webkit-scrollbar { display: none; }
-
-.cat-card {
-  flex: 0 0 170px;
-  position: relative;
   display: grid;
-  gap: 12px;
-  padding: 22px;
-  border-radius: var(--radius-lg);
-  overflow: hidden;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.cat-card {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 24px;
+  border-radius: 16px;
   text-decoration: none;
-  border: 1px solid var(--border);
-  transition: border-color .25s, transform .25s;
-  will-change: transform;
+  background: #151619;
+  border: 1px solid rgba(236,238,242,0.08);
+  transition: background-color .15s, border-color .15s;
 }
-.cat-card:hover { border-color: var(--border-hover); transform: translateY(-3px); }
-.cat-card:hover .cat-bg { opacity: 1; }
-
-.cat-bg {
-  position: absolute;
-  inset: 0;
-  opacity: 0.6;
-  transition: opacity .3s;
-  pointer-events: none;
-}
+.cat-card:hover { background: #1a1c20; border-color: rgba(236,238,242,0.16); }
 .cat-icon {
-  position: relative;
-  z-index: 1;
-  width: 42px; height: 42px;
+  flex: none;
+  width: 56px; height: 56px;
   display: grid; place-items: center;
-  border-radius: 10px;
-  background: rgba(255,255,255,0.03);
+  border-radius: 12px;
+  background: #1c1e22;
 }
-.cat-info { position: relative; z-index: 1; display: grid; gap: 2px; }
-.cat-name { font-size: .92rem; font-weight: 700; color: var(--text); }
-.cat-count { font-size: .75rem; color: var(--text-muted); font-weight: 500; }
-
-.cat-all { border-style: dashed; border-color: rgba(255,255,255,0.06); }
-.cat-all .cat-icon { background: transparent; }
+.cat-icon :deep(svg) { width: 24px; height: 24px; }
+.cat-info { min-width: 0; display: grid; gap: 4px; }
+.cat-name { font-size: 1.05rem; font-weight: 500; color: var(--text); }
+.cat-count { font-size: .8rem; color: var(--text-muted); font-weight: 400; }
+.cat-more { margin-top: 32px; text-align: center; }
+.cat-more .section-link { font-size: .95rem; font-weight: 500; }
+@media (max-width: 900px) { .categories-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .categories-strip { grid-template-columns: 1fr; } .cat-head h2 { font-size: 1.6rem; } }
 
 .loading { text-align:center; padding:60px; color:var(--text-muted); }
 .products-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:16px; }

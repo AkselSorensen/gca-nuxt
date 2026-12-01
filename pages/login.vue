@@ -23,7 +23,7 @@ const pageRef = ref<HTMLElement | null>(null)
 // Déjà connecté → pas de page de connexion
 if (process.client) {
   onMounted(async () => {
-    await checkAuth()
+    await checkAuth(true)
     // Via le bouton admin (?admin=1) : aucune redirection automatique, il faut cliquer ou se connecter.
     // Sur la page de connexion normale, un utilisateur déjà connecté retourne à l'accueil.
     if (user.value?.id && !adminOnly) navigateTo('/')

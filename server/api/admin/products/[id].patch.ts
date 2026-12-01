@@ -3,7 +3,6 @@ import { defineEventHandler, readBody, getRouterParam, createError } from 'h3'
 import { requireAdmin } from '../../../utils/auth'
 import { query } from '../../../services/db'
 import { uploadImageToR2 } from '../../../services/r2'
-import { translateProductLater } from '../../../services/productI18n'
 import { purgeRouteCache } from '../../../utils/cache'
 import { sanitizeHtml } from '../../../../utils/sanitizeHtml'
 
@@ -137,7 +136,6 @@ export default defineEventHandler(async (event) => {
     }
 
     await purgeRouteCache()
-    translateProductLater(productId)
     return { ok: true, product: result.rows[0] }
   } catch (error: any) {
     if (error?.statusCode) throw error

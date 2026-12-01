@@ -243,7 +243,7 @@ const pageRef = ref<HTMLElement | null>(null)
 if (process.client) {
   onMounted(async () => {
     const { checkAuth, user } = useAuth()
-    await checkAuth()
+    await checkAuth(true)
     if (user.value?.id) navigateTo('/')
   })
 }

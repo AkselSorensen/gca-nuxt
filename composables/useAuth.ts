@@ -1,15 +1,27 @@
+// Une seule vérification de session à la fois (avant : chaque page et chaque composant relançait /api/me)
+let inflight: Promise<void> | null = null
+
 export const useAuth = () => {
   const user = useState('auth-user', () => null)
   const loading = useState('auth-loading', () => true)
+  const checked = useState('auth-checked', () => false)
   const config = useRuntimeConfig()
   const api = config.public.apiOrigin
 
   // Auto-check auth on first call
-  if (process.client && user.value === null) {
+  if (process.client && user.value === null && !checked.value) {
     checkAuth()
   }
 
-  async function checkAuth() {
+  // force = true : revérifie auprès du serveur (retour de connexion). Sinon la session déjà connue est réutilisée.
+  async function checkAuth(force = false) {
+    if (!force && checked.value) return
+    if (inflight) return inflight
+    inflight = doCheck().finally(() => { inflight = null })
+    return inflight
+  }
+
+  async function doCheck() {
     try {
       const res = await $fetch(api + '/api/me', {
         credentials: 'include'
@@ -18,7 +30,7 @@ export const useAuth = () => {
       // (res.user null => user.value = null, pas l'objet {authenticated:false})
       user.value = res?.user || null
     } catch { user.value = null }
-    finally { loading.value = false }
+    finally { loading.value = false; checked.value = true }
   }
 
   async function login(email: string, password: string) {
@@ -28,6 +40,7 @@ export const useAuth = () => {
       body: { email, password }
     })
     user.value = res.user || res
+    checked.value = true
     return res
   }
 
