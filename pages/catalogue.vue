@@ -182,7 +182,8 @@ const searchRef = ref<HTMLInputElement | null>(null)
 const sidebarOpen = ref(false)
 
 const products = computed(() => prodData.value?.items || prodData.value?.products || [])
-const categories = computed(() => catData.value || [])
+// La catégorie « 3D Import » n'est plus proposée (retirée aussi de l'accueil)
+const categories = computed(() => ((catData.value as any[]) || []).filter((c: any) => c.slug !== '3d-import'))
 
 // SEO : chaque catégorie (?c=slug) a son titre, sa description et sa canonique
 const seoRoute = useRoute()
