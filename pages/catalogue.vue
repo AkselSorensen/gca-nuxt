@@ -309,7 +309,7 @@ const filteredProducts = computed(() => {
   if (filters.priceMax) result = result.filter((p: any) => Number(p.price) <= filters.priceMax!)
   if (filters.onSale) result = result.filter((p: any) => p.discountPercent > 0)
   if (filters.platforms.length) result = result.filter((p: any) => filters.platforms.includes(p.platform || "Garry's Mod"))
-  if (filters.trending) result = result.filter((p: any) => p.isTrending || isTaggedTendance(p) || p.popularityScore > 80)
+  if (filters.trending) result = result.filter((p: any) => p.isTrending || isTaggedTendance(p))
   if (filters.minRating > 0) result = result.filter((p: any) => Number(p.rating || 0) >= filters.minRating)
 
   // discount first (filter + sort by %)
@@ -319,7 +319,7 @@ const filteredProducts = computed(() => {
   }
   // trending: filter + sort by popularity
   if (filters.sort === 'trending') {
-    result = result.filter((p: any) => p.isTrending || isTaggedTendance(p) || p.popularityScore > 80)
+    result = result.filter((p: any) => p.isTrending || isTaggedTendance(p))
     result.sort((a: any, b: any) => (b.popularityScore || b.sales || 0) - (a.popularityScore || a.sales || 0))
   }
   switch (filters.sort) {
@@ -343,7 +343,11 @@ onMounted(async () => {
   // Read query params
   const route = useRoute()
   const qSort = route.query.sort as string
-  if (qSort && sortOptions.some(o => o.value === qSort)) {
+  if (qSort === 'trending') {
+    // « Tout voir » des tendances : coche le filtre Tendance (même liste que l'accueil)
+    filters.trending = true
+    filters.sort = 'popular'
+  } else if (qSort && sortOptions.some(o => o.value === qSort)) {
     filters.sort = qSort
   }
   const qCat = route.query.c as string
