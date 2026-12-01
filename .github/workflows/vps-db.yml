@@ -17,6 +17,7 @@ on:
           - migrate       # copie Supabase -> VPS et affiche les nombres de lignes (n'arrête rien)
           - switch        # le site utilise la base du VPS (sauvegarde .env avant)
           - rollback      # le site revient sur Supabase
+          - deepl         # écrit le secret DEEPL_API_KEY dans .env et redémarre le site
 
 concurrency:
   group: vps-db
@@ -31,11 +32,12 @@ jobs:
         env:
           ACTION: ${{ inputs.action }}
           OLD_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
+          DEEPL_KEY: ${{ secrets.DEEPL_API_KEY }}
         with:
           host: ${{ secrets.OVH_HOST }}
           username: gsa
           key: ${{ secrets.OVH_SSH_KEY }}
-          envs: ACTION,OLD_URL
+          envs: ACTION,OLD_URL,DEEPL_KEY
           command_timeout: 30m
           script: |
             set -e
@@ -88,5 +90,15 @@ jobs:
                 cp .env.supabase.bak .env
                 docker compose up -d --force-recreate app
                 echo "Site revenu sur Supabase."
+                ;;
+              deepl)
+                [ -n "$DEEPL_KEY" ] || { echo "Secret GitHub DEEPL_API_KEY absent : ajoute-le dans Settings > Secrets > Actions"; exit 1; }
+                if grep -q '^DEEPL_API_KEY=' .env; then
+                  sed -i "s|^DEEPL_API_KEY=.*|DEEPL_API_KEY=${DEEPL_KEY}|" .env
+                else
+                  echo "DEEPL_API_KEY=${DEEPL_KEY}" >> .env
+                fi
+                docker compose up -d --force-recreate app
+                echo "Clé DeepL enregistrée (longueur ${#DEEPL_KEY}), site redémarré."
                 ;;
             esac

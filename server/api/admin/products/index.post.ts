@@ -5,6 +5,7 @@ import { requireAdmin } from '../../../utils/auth'
 import { query } from '../../../services/db'
 import { uploadImageToR2 } from '../../../services/r2'
 import { slugify } from '../../../services/users'
+import { translateProductLater } from '../../../services/productI18n'
 import { purgeRouteCache } from '../../../utils/cache'
 
 export default defineEventHandler(async (event) => {
@@ -143,6 +144,7 @@ export default defineEventHandler(async (event) => {
     }
 
     await purgeRouteCache()
+    translateProductLater(inserted.rows[0].id)
     return inserted.rows[0]
   } catch (error: any) {
     if (error?.statusCode) throw error

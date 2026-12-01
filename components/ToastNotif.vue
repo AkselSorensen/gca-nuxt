@@ -14,6 +14,7 @@
 </template>
 
 <script setup lang="ts">
+const { tr } = useLang()
 const visible = ref(false)
 const type = ref<'success' | 'error' | 'info'>('info')
 const title = ref('')
@@ -23,7 +24,7 @@ let timer: ReturnType<typeof setTimeout> | null = null
 
 function show(t: string, msg: string, duration = 3000) {
   type.value = (t === 'success' || t === 'error') ? t : 'info'
-  title.value = t === 'success' ? 'Succès' : t === 'error' ? 'Erreur' : 'Information'
+  title.value = t === 'success' ? tr('Succès', 'Success') : t === 'error' ? tr('Erreur', 'Error') : 'Information'
   message.value = msg
   visible.value = true
   if (timer) clearTimeout(timer)

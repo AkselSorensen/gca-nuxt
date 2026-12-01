@@ -178,7 +178,7 @@
           </div>
           <!-- Installation -->
           <div v-if="activeTab === 'installation'" class="tab-panel">
-            <div class="desc-text" v-html="installationHtml || '<p>Aucune instruction d\'installation fournie.</p>'"></div>
+            <div class="desc-text" v-html="installationHtml || '<p>' + tr('Aucune instruction d’installation fournie.', 'No installation instructions provided.') + '</p>'"></div>
           </div>
           <!-- Vidéo supprimée de l'onglet - le carrousel intègre la vidéo -->
           <!-- Reviews -->
@@ -222,7 +222,13 @@ const { data: prodData, refresh } = await useFetch(productUrl, {
   getCachedData: (key, app) => app.isHydrating ? app.payload.data[key] : getCachedProduct(slug),
 })
 watch(prodData, (v) => { if (v) setCachedProduct(slug, v) }, { immediate: true })
-const product = computed(() => prodData.value?.product || prodData.value || null)
+const productRaw = computed(() => prodData.value?.product || prodData.value || null)
+// En anglais : traduction DeepL de l'article si elle existe, sinon le texte d'origine
+const product = computed(() => {
+  const p: any = productRaw.value
+  if (!p || locale.value !== 'en') return p
+  return { ...p, title: p.titleEn || p.title, shortDescription: p.shortDescriptionEn || p.shortDescription, description: p.descriptionEn || p.description, installation: p.installationEn || p.installation }
+})
 
 // ===== SEO dynamique =====
 const truncateText = (s: string, max: number) => {
@@ -435,7 +441,7 @@ async function buyNow() {
     const res = await $fetch(api + '/api/checkout/buy-now', { method:'POST', credentials: 'include', body: { slug } })
     if (res.url) window.location.href = res.url
   } catch (e: any) {
-    buyError.value = e?.data?.message || e?.message || 'Erreur de paiement'
+    buyError.value = e?.data?.message || e?.message || tr('Erreur de paiement', 'Payment error')
   } finally { buying.value = false }
 }
 async function addToCart() {
@@ -444,7 +450,7 @@ async function addToCart() {
   if (!user.value?.id) return navigateTo('/login?redirect=' + encodeURIComponent(route.fullPath))
   // Un vendeur ne peut pas ajouter ses propres produits (défense en profondeur, le serveur bloque aussi)
   if (product.value?.sellerId && Number(user.value.id) === Number(product.value.sellerId)) {
-    buyError.value = 'Vous ne pouvez pas acheter vos propres produits.'
+    buyError.value = tr('Vous ne pouvez pas acheter vos propres produits.', 'You cannot buy your own products.')
     return
   }
   try {

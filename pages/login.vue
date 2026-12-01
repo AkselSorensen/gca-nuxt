@@ -2,7 +2,7 @@
 definePageMeta({ layout: 'auth' })
 const { tr: trSeo } = useLang()
 useSeoMeta({
-  title: 'Connexion - GSA Store',
+  title: 'GSA Store - Login / Connexion',
   description: () => trSeo('Connectez-vous à GSA Store pour accéder à votre compte, vos téléchargements et vos avantages clients.', 'Sign in to GSA Store to access your account, your downloads and your customer perks.'),
   ogType: 'website',
   robots: 'noindex, nofollow',

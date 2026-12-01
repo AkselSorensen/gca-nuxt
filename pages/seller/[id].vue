@@ -109,8 +109,8 @@
                 <div v-if="p.isTrending" class="sp-pc-trending">{{ tr(`TENDANCE`, `TRENDING`) }}</div>
               </div>
               <div class="sp-pc-body">
-                <h3>{{ p.title }}</h3>
-                <p>{{ p.shortDescription }}</p>
+                <h3>{{ (locale === 'en' && p.titleEn) || p.title }}</h3>
+                <p>{{ (locale === 'en' && p.shortDescriptionEn) || p.shortDescription }}</p>
                 <div class="sp-pc-meta">
                   <span class="sp-pc-cat">{{ p.categoryName }}</span>
                   <div v-if="p.rating > 0" class="sp-pc-rating">
@@ -212,7 +212,7 @@ async function saveBio() {
     bioMsg.value = t('seller.saved')
     setTimeout(() => bioMsg.value = '', 3000)
   } catch (e: any) {
-    bioMsg.value = e?.data?.statusMessage || e?.data?.message || 'Erreur lors de la sauvegarde'
+    bioMsg.value = e?.data?.statusMessage || e?.data?.message || tr('Erreur lors de la sauvegarde', 'Error while saving')
   } finally {
     bioSaving.value = false
   }
@@ -273,7 +273,7 @@ const hasError = computed(() => fetchError.value)
 // Si erreur API, afficher le message
 const errorMessage = computed(() => {
   if (!fetchError.value) return ''
-  return fetchError.value?.data?.message || fetchError.value?.message || 'Erreur de chargement'
+  return fetchError.value?.data?.message || fetchError.value?.message || tr('Erreur de chargement', 'Loading error')
 })
 
 const avgRating = computed(() => {

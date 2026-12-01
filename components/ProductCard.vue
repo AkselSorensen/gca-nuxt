@@ -1,13 +1,13 @@
 <template>
   <article class="product-card" @mouseenter.once="prefetchProduct(product.slug)" @touchstart.passive.once="prefetchProduct(product.slug)">
     <NuxtLink class="card-media" :to="'/product/' + product.slug">
-      <img :src="mediaSrc(thumb, 640)" :srcset="mediaSrcset(thumb, [640, 1280])" sizes="(max-width: 640px) 100vw, 400px" :alt="product.title" width="480" height="300" loading="lazy" decoding="async" />
+      <img :src="mediaSrc(thumb, 640)" :srcset="mediaSrcset(thumb, [640, 1280])" sizes="(max-width: 640px) 100vw, 400px" :alt="shown.title" width="480" height="300" loading="lazy" decoding="async" />
       <div v-if="product.discountPercent > 0" class="discount-badge">-{{ product.discountPercent }}%</div>
     </NuxtLink>
     <div class="card-body">
       <div class="card-category">{{ product.category || product.categoryName || '' }}</div>
-      <h3><NuxtLink :to="'/product/' + product.slug">{{ product.title }}</NuxtLink></h3>
-      <p v-if="product.shortDescription || product.short_description" class="card-desc">{{ product.shortDescription || product.short_description }}</p>
+      <h3><NuxtLink :to="'/product/' + product.slug">{{ shown.title }}</NuxtLink></h3>
+      <p v-if="shown.shortDescription || product.short_description" class="card-desc">{{ shown.shortDescription || product.short_description }}</p>
       <div class="card-footer">
         <div v-if="product.rating > 0" class="card-rating">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="#f5b342"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -25,6 +25,11 @@
 const config = useRuntimeConfig()
 const apiBase = config.public.apiBase
 const props = defineProps({ product:{type:Object,required:true} })
+const { locale } = useLang()
+// En anglais : traduction DeepL de l'article si elle existe, sinon le texte d'origine
+const shown = computed(() => locale.value === 'en'
+  ? { ...props.product, title: props.product.titleEn || props.product.title, shortDescription: props.product.shortDescriptionEn || props.product.shortDescription }
+  : props.product)
 const thumb = computed(() => props.product.thumbnail || props.product.media?.[0]?.thumbnail || props.product.media?.[0]?.url || 'https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=900&q=80')
 const currency = (v) => Number(v||0).toFixed(2).replace('.',',') + '€'
 </script>

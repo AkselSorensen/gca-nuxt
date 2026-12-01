@@ -1,5 +1,6 @@
 // GET /api/sellers/:slug - profil public d'un vendeur (remplace la version lente du serveur Express)
 // Requêtes en parallèle + cache mémoire 60 s (vidé à chaque modification admin).
+import { enFields } from '../../services/productI18n'
 import { defineEventHandler, getRouterParam, createError } from 'h3'
 import { query } from '../../services/db'
 import { memo } from '../../utils/memo'
@@ -88,6 +89,7 @@ async function loadSeller(slug: string) {
       slug: row.slug,
       title: row.title,
       shortDescription: row.short_description,
+      ...enFields(row.id),
       price: Number(row.price),
       oldPrice: Number(row.old_price),
       discountPercent: row.discount_percent,

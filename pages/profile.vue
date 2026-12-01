@@ -254,7 +254,7 @@ async function connectStripe() {
     const res = await $fetch(api + '/api/stripe/connect', { method: 'POST', credentials: 'include' })
     if (res.connected) {
       stripeStatus.value = 'linked'
-      stripeMsg.value = 'Compte Stripe connecté ✓'
+      stripeMsg.value = tr('Compte Stripe connecté ✓', 'Stripe account connected ✓')
     } else if (res.url) {
       window.location.href = res.url
     } else {
@@ -263,7 +263,7 @@ async function connectStripe() {
     }
   } catch (e: any) {
     stripeError.value = true
-    stripeMsg.value = e?.data?.message || e?.message || 'Erreur de connexion Stripe'
+    stripeMsg.value = e?.data?.message || e?.message || tr('Erreur de connexion Stripe', 'Stripe connection error')
   } finally {
     stripeLoading.value = false
   }
@@ -302,7 +302,7 @@ async function submitSellerRequest() {
     if (user.value) user.value = { ...user.value, sellerStatus: 'pending' }
   } catch (e: any) {
     sellerError.value = true
-    sellerMsg.value = e?.data?.message || e?.message || 'Erreur lors de l\'envoi'
+    sellerMsg.value = e?.data?.message || e?.message || tr('Erreur lors de l’envoi', 'Error while sending')
   } finally {
     sellerSending.value = false
   }

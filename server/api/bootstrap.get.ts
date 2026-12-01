@@ -5,6 +5,7 @@ import { defineEventHandler, createError, setResponseHeader, getQuery } from 'h3
 import { query } from '../services/db'
 import { getSessionLocale } from '../utils/auth'
 import { memo } from '../utils/memo'
+import { enFields } from '../services/productI18n'
 
 const DISCORD_INVITE = 'https://discord.gg/KDsEzGRnKs'
 
@@ -164,7 +165,8 @@ export default defineEventHandler(async (event) => {
     ])
 
     // Remplace les thumbnails base64 par des URLs /api/media/:id (léger + cache)
-    const thumb = (p: any) => {
+    const thumb = (p0: any) => {
+      const p = p0 ? { ...p0, ...enFields(p0.id) } : p0
       if (p && p.thumbnail && String(p.thumbnail).startsWith('data:') && p.thumbnail_id) {
         return { ...p, thumbnail: `/api/media/${p.thumbnail_id}` }
       }

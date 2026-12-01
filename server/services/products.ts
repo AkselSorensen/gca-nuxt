@@ -1,4 +1,5 @@
 // Service : produits (réplique des helpers du monolithe Express)
+import { enFields } from './productI18n'
 import { query } from './db'
 import { memo } from '../utils/memo'
 
@@ -66,6 +67,7 @@ export function mapProduct(row: any) {
     slug: row.slug,
     title: row.title,
     shortDescription: row.short_description,
+    ...enFields(row.id),
     description: row.description,
     installation: row.installation,
     price: Number(row.price),

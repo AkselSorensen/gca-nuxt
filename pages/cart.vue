@@ -187,7 +187,7 @@ async function checkout() {
     if (res.url) window.location.href = res.url
     else checkoutError.value = tr("Aucune URL de paiement reçue", "No payment URL received")
   } catch (e: any) {
-    checkoutError.value = e?.data?.message || e?.message || 'Erreur lors du paiement'
+    checkoutError.value = e?.data?.message || e?.message || tr('Erreur lors du paiement', 'Payment error')
     console.error('Checkout error:', e?.data || e)
   } finally {
     checkingOut.value = false
