@@ -44,7 +44,7 @@
             <div class="purchase-meta">
               <span class="meta-cat">{{ item.category_name }}</span>
               <span class="meta-date">{{ t('downloads.purchased') }} {{ formatDate(item.purchase_date) }}</span>
-              <span class="meta-price">{{ Number(item.price).toFixed(2) }}€</span>
+              <span class="meta-price">{{ fmtPrice(item.price, locale === 'en') }}</span>
             </div>
             <div v-if="item.files?.length" class="purchase-files">
               <div v-for="f in item.files" :key="f.id" class="file-row">
@@ -111,7 +111,7 @@
             <img :src="mediaSrc(item.thumbnail || '/placeholder.svg', 320)" :alt="item.title" width="320" height="200" loading="lazy" decoding="async" />
             <div class="rm-info">
               <strong>{{ item.title }}</strong>
-              <span class="rm-price">{{ Number(item.price).toFixed(2) }}€</span>
+              <span class="rm-price">{{ fmtPrice(item.price, locale === 'en') }}</span>
             </div>
             <button class="btn-review" @click="goReview(item.slug)">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>

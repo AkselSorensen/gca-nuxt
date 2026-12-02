@@ -94,7 +94,7 @@
           <!-- Price -->
           <div class="info-pricing">
             <div class="price-block">
-              <strong class="price-current">{{ Number(product.discountPercent > 0 ? product.price : (product.oldPrice || product.price)).toFixed(2) }}€</strong>
+              <strong class="price-current">{{ fmtPrice(product.discountPercent > 0 ? product.price : (product.oldPrice || product.price), locale === 'en') }}</strong>
               <span v-if="product.discountPercent > 0" class="price-old">{{ Number(product.oldPrice || product.price).toFixed(2) }}€</span>
               <span v-if="product.discountPercent > 0" class="price-badge">−{{ product.discountPercent }}%</span>
             </div>
@@ -111,6 +111,12 @@
           <div v-else-if="isOwnProduct" class="own-product-note">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
             {{ tr(`C'est votre produit - vous ne pouvez pas l'acheter.`, `This is your product - you cannot buy it.`) }}
+          </div>
+          <div v-else-if="isFree" class="info-actions">
+            <button class="btn-buy" :disabled="buying" @click="claimFree">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              {{ buying ? tr('Ajout…', 'Adding…') : tr('Obtenir gratuitement', 'Get it for free') }}
+            </button>
           </div>
           <div v-else class="info-actions">
             <button class="btn-cart-add" @click="addToCart">
@@ -447,6 +453,20 @@ function onWithdrawalConfirm() {
 function onWithdrawalCancel() { showWithdrawal.value = false }
 const toastRef = ref<InstanceType<typeof ToastNotif> | null>(null)
 
+const isFree = computed(() => !!product.value && Number(product.value.price) === 0)
+// Produit gratuit : commande validée sans paiement, puis direction Mes téléchargements
+async function claimFree() {
+  if (buying.value) return
+  const { user } = useAuth()
+  if (!user.value?.id) return navigateTo('/login?redirect=' + encodeURIComponent(route.fullPath))
+  buying.value = true; buyError.value = ''
+  try {
+    await $fetch(api + '/api/checkout/claim-free', { method: 'POST', credentials: 'include', body: { slug } })
+    await navigateTo('/downloads')
+  } catch (e: any) {
+    buyError.value = e?.data?.statusMessage || e?.data?.message || tr('Impossible d’ajouter ce produit', 'Could not add this product')
+  } finally { buying.value = false }
+}
 async function buyNow() {
   if (buying.value) return
   // Popup de renonciation au droit de rétractation (contenu numérique)

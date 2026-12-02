@@ -118,7 +118,7 @@
                     {{ Number(p.rating).toFixed(1) }} ({{ p.reviewCount }})
                   </div>
                   <div class="sp-pc-price">
-                    <strong>{{ Number(p.discountPercent > 0 ? p.price : (p.oldPrice || p.price)).toFixed(2) }}€</strong>
+                    <strong>{{ fmtPrice(p.discountPercent > 0 ? p.price : (p.oldPrice || p.price), locale === 'en') }}</strong>
                     <span v-if="p.discountPercent > 0" class="sp-pc-old">{{ Number(p.oldPrice || p.price).toFixed(2) }}€</span>
                   </div>
                 </div>

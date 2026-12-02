@@ -44,7 +44,7 @@
               <span class="cart-item-seller">{{ item.sellerName || item.seller || tr('Vendeur', 'Seller') }}</span>
             </div>
             <div class="cart-item-price">
-              <strong>{{ Number(item.price).toFixed(2) }}€<span v-if="item.quantity > 1" class="qty-mark"> ×{{ item.quantity }}</span></strong>
+              <strong>{{ fmtPrice(item.price, locale === 'en') }}<span v-if="item.quantity > 1" class="qty-mark"> ×{{ item.quantity }}</span></strong>
               <span v-if="item.discountPercent > 0" class="price-old">{{ Number(item.oldPrice).toFixed(2) }}€</span>
             </div>
             <button class="cart-remove" @click="askRemove(i)">
@@ -104,7 +104,7 @@
 
 <script setup lang="ts">
 useSeoMeta({ robots: 'noindex, nofollow' })
-const { t, tr } = useLang()
+const { t, tr, locale } = useLang()
 const config = useRuntimeConfig()
 const api = config.public.apiOrigin
 

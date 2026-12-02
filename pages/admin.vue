@@ -806,7 +806,7 @@
             </div>
             <div class="field price-fields">
               <div class="price-inner">
-                <div class="field"><label>Prix (€)</label><input v-model="productForm.price" type="number" step="0.01" min="0" placeholder="0.00" /></div>
+                <div class="field"><label>Prix (€) <small style="color:var(--text-muted)">0 = gratuit</small></label><input v-model="productForm.price" type="number" step="0.01" min="0" placeholder="0.00" /></div>
                 <div class="field"><label>Remise (%)</label><input v-model="productForm.discountPercent" type="number" min="0" max="100" placeholder="0" /></div>
                 <div class="field">
                   <label>Commission GSA (%)</label>
@@ -1455,7 +1455,7 @@ function formatSize(bytes: number) {
 
 async function saveProduct() {
   if (saving.value) return // anti double-clic (évite les doublons de fichiers)
-  if (!productForm.title || !productForm.price) return toastRef.value?.show('error', 'Titre et prix requis')
+  if (!productForm.title || productForm.price === '' || productForm.price === null || productForm.price === undefined) return toastRef.value?.show('error', 'Titre et prix requis')
   if (!htmlToText(productForm.description) || !htmlToText(productForm.installation)) return toastRef.value?.show('error', 'La description et le guide d\'installation sont requis')
   const isEdit = !!editingId.value
   // Rappel : pas de dossier zip (ni nouveau fichier, ni fichier déjà enregistré)

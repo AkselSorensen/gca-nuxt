@@ -101,8 +101,8 @@
                   </span>
                 </div>
                 <div class="card-pricing">
-                  <strong v-if="p.discountPercent > 0" class="price-sale">{{ Number(p.price).toFixed(2) }}€</strong>
-                  <span :class="{ 'price-old': p.discountPercent > 0 }">{{ Number(p.oldPrice || p.price).toFixed(2) }}€</span>
+                  <strong v-if="p.discountPercent > 0" class="price-sale">{{ fmtPrice(p.price, locale === 'en') }}</strong>
+                  <span :class="{ 'price-old': p.discountPercent > 0 }">{{ fmtPrice(p.oldPrice || p.price, locale === 'en') }}</span>
                 </div>
               </div>
             </article>
@@ -169,7 +169,7 @@
 
 <script setup lang="ts">
 const config = useRuntimeConfig()
-const { t, tr } = useLang()
+const { t, tr, locale } = useLang()
 const api = config.public.apiOrigin
 
 // Retour sur la page = affichage immédiat avec les données déjà chargées, puis mise à jour discrète en arrière-plan

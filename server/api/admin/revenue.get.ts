@@ -148,7 +148,7 @@ export default defineEventHandler(async (event) => {
 
     // Backfill des frais Stripe manquants
     if (stripe) {
-      const missingFee = orders.rows.filter((r: any) => !Number(r.stripe_fee_amount) && r.stripe_session_id)
+      const missingFee = orders.rows.filter((r: any) => !Number(r.stripe_fee_amount) && r.stripe_session_id && !String(r.stripe_session_id).startsWith('free_'))
       for (const o of missingFee.slice(0, 10)) {
         try {
           const s = await stripe.checkout.sessions.retrieve(o.stripe_session_id)

@@ -31,7 +31,7 @@ const shown = computed(() => locale.value === 'en'
   ? { ...props.product, title: props.product.titleEn || props.product.title, shortDescription: props.product.shortDescriptionEn || props.product.shortDescription }
   : props.product)
 const thumb = computed(() => props.product.thumbnail || props.product.media?.[0]?.thumbnail || props.product.media?.[0]?.url || 'https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=900&q=80')
-const currency = (v) => Number(v||0).toFixed(2).replace('.',',') + '€'
+const currency = (v) => Number(v||0) === 0 ? (locale.value === 'en' ? 'Free' : 'Gratuit') : Number(v||0).toFixed(2).replace('.',',') + '€'
 </script>
 <style scoped>
 .product-card { content-visibility:auto; contain-intrinsic-size:auto 420px; border-radius:var(--radius); overflow:hidden; background:var(--bg-card); border:1px solid var(--border); transition:transform .25s,box-shadow .25s,border-color .25s; }
