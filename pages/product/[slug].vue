@@ -201,6 +201,14 @@
       </div>
     </div>
   </div>
+  <div v-else-if="prodError" class="unavailable-page">
+    <h1>{{ tr('Article indisponible', 'Item unavailable') }}</h1>
+    <p>{{ tr('Cet article n’est plus en vente. Si vous l’avez acheté, vos fichiers restent dans Mes téléchargements.', 'This item is no longer for sale. If you bought it, your files remain in My downloads.') }}</p>
+    <div class="unavailable-actions">
+      <NuxtLink to="/downloads" class="unavailable-btn">{{ tr('Mes téléchargements', 'My downloads') }}</NuxtLink>
+      <NuxtLink to="/catalogue" class="unavailable-link">{{ tr('Retour au catalogue', 'Back to catalog') }}</NuxtLink>
+    </div>
+  </div>
   <div v-else class="loading-page"><div class="loader"></div></div>
   <ToastNotif ref="toastRef" />
   <WithdrawalConsent :open="showWithdrawal" @confirm="onWithdrawalConfirm" @cancel="onWithdrawalCancel" />
@@ -240,7 +248,7 @@ async function translateNow() {
 const nuxtApp = useNuxtApp()
 const fromCache = import.meta.client && !nuxtApp.isHydrating && !!getCachedProduct(slug)
 const productUrl = computed(() => api + '/api/products/' + slug + (fetchStamp.value ? '?_t=' + fetchStamp.value : ''))
-const { data: prodData, refresh } = await useFetch(productUrl, {
+const { data: prodData, refresh, error: prodError } = await useFetch(productUrl, {
   key: 'product-' + slug,
   lazy: true,
   credentials: 'include',
@@ -686,6 +694,12 @@ onMounted(async () => {
 .tab-placeholder { text-align:center;padding:40px;color:var(--text-muted); }
 
 .loading-page { display:grid;place-items:center;min-height:60vh; }
+.unavailable-page { display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;min-height:60vh;padding:32px; }
+.unavailable-page h1 { margin:0;font-size:1.6rem;font-weight:800; }
+.unavailable-page p { margin:0;max-width:440px;color:var(--text-secondary);line-height:1.6; }
+.unavailable-actions { display:flex;align-items:center;gap:20px;margin-top:12px; }
+.unavailable-btn { padding:12px 22px;border-radius:10px;background:#fff;color:#000;font-weight:600;font-size:.95rem; }
+.unavailable-link { color:var(--primary);font-weight:600;font-size:.92rem; }
 .loader { width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .6s linear infinite; }
 @keyframes spin { to{transform:rotate(360deg)} }
 .seller-card { display:flex;align-items:center;gap:16px;padding:16px 20px;border-radius:14px;border:1px solid var(--border);background:var(--bg-card);text-decoration:none;color:inherit;transition:border-color .15s,background-color .15s; }

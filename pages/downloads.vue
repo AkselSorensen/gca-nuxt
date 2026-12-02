@@ -34,15 +34,20 @@
 
       <div v-else class="purchases-list anim-up">
         <article v-for="item in purchases" :key="item.order_item_id" class="purchase-card">
-          <NuxtLink class="purchase-thumb" :to="'/product/' + item.slug">
+          <NuxtLink v-if="!item.unavailable" class="purchase-thumb" :to="'/product/' + item.slug">
             <img :src="mediaSrc(item.thumbnail || '/placeholder.svg', 320)" :alt="item.title" width="320" height="200" loading="lazy" decoding="async" />
           </NuxtLink>
+          <div v-else class="purchase-thumb">
+            <img :src="mediaSrc(item.thumbnail || '/placeholder.svg', 320)" :alt="item.title" width="320" height="200" loading="lazy" decoding="async" />
+          </div>
           <div class="purchase-info">
-            <NuxtLink :to="'/product/' + item.slug" class="purchase-title-link">
+            <NuxtLink v-if="!item.unavailable" :to="'/product/' + item.slug" class="purchase-title-link">
               <h3>{{ item.title }}</h3>
             </NuxtLink>
+            <h3 v-else class="purchase-title-link">{{ item.title }}</h3>
             <div class="purchase-meta">
               <span class="meta-cat">{{ item.category_name }}</span>
+              <span v-if="item.unavailable" class="meta-unavail">{{ tr('Article indisponible', 'Item unavailable') }}</span>
               <span class="meta-date">{{ t('downloads.purchased') }} {{ formatDate(item.purchase_date) }}</span>
               <span class="meta-price">{{ fmtPrice(item.price, locale === 'en') }}</span>
             </div>
@@ -433,4 +438,5 @@ if (process.client) {
 .invoice-progress-pct { font-size: .72rem; font-weight: 700; color: var(--text-muted); font-variant-numeric: tabular-nums; letter-spacing: .05em; }
 .fade-enter-active, .fade-leave-active { transition: opacity .25s ease; }
 .fade-enter-from, .fade-leave-to { opacity: 0; }
+.meta-unavail { padding:2px 8px;border-radius:6px;background:rgba(245,179,66,0.1);color:#f5b342;font-size:.72rem;font-weight:700; }
 </style>

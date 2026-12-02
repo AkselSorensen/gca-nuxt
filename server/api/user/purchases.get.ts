@@ -15,6 +15,7 @@ export default defineEventHandler(async (event) => {
           oi.download_count,
           o.created_at AS purchase_date,
           p.slug,
+          p.is_hidden AS unavailable,
           p.title,
           p.rating,
           p.review_count,
