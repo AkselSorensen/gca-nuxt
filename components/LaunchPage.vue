@@ -42,19 +42,6 @@
           <img :src="mediaSrc(p.thumbnail, 640)" :alt="pTitle(p)" width="640" height="440" decoding="async" />
           <figcaption><b>{{ pTitle(p) }}</b><span>{{ p.category || 'Map' }}</span></figcaption>
         </figure>
-        <div class="l-stamp">✦ {{ tr('VÉRIFIÉ PAR UN HUMAIN', 'HUMAN-VERIFIED') }}</div>
-      </div>
-    </section>
-
-    <!-- Chronologie -->
-    <section class="l-wrap">
-      <div class="l-timeline">
-        <div class="l-track"><i class="l-fill" :style="{ width: progress + '%' }"></i><b class="l-dot l-start"></b><b class="l-dot l-now" :style="{ left: progress + '%' }"></b><b class="l-dot l-end"></b></div>
-        <div class="l-tl-labels">
-          <div><strong>{{ tr('Maintenance commencée', 'Maintenance started') }}</strong><span>{{ startLabel }}</span></div>
-          <div class="l-c"><strong class="l-accent">{{ tr('Maintenant', 'Now') }}</strong><span>{{ tr('Dernières vérifications', 'Final checks') }}</span></div>
-          <div class="l-r"><strong>{{ tr('Ouverture publique', 'Public opening') }}</strong><span>{{ openLabel }}</span></div>
-        </div>
       </div>
     </section>
 
@@ -152,13 +139,7 @@ const loc = computed(() => (locale.value === 'en' ? 'en-GB' : 'fr-FR'))
 const fmt = (iso: string, opts: Intl.DateTimeFormatOptions) => (iso ? new Date(iso).toLocaleString(loc.value, opts) : '')
 const openLabel = computed(() => cap(fmt(props.launchAt, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })))
 const openShort = computed(() => fmt(props.launchAt, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).toUpperCase())
-const startLabel = computed(() => (props.launchFrom ? cap(fmt(props.launchFrom, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })) : ''))
 function cap(s: string) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s }
-const progress = computed(() => {
-  const from = Date.parse(props.launchFrom || '')
-  if (!ready.value || !Number.isFinite(from) || target.value <= from) return 4
-  return Math.min(98, Math.max(3, ((now.value - from) / (target.value - from)) * 100))
-})
 const message = computed(() => props.message || tr('Des assets premium, vérifiés un par un, prêts à déployer.', 'Premium assets, verified one by one, ready to deploy.'))
 
 // ─── Contenu de la boutique (mêmes données que l'accueil) ───
@@ -235,22 +216,9 @@ function addToCalendar() {
 .l-card.c0 { left: 8%; top: 2%; width: 78%; transform: rotate(-4deg); }
 .l-card.c1 { right: 0; top: 30%; width: 70%; transform: rotate(3deg); }
 .l-card.c2 { left: 0; bottom: 0; width: 62%; transform: rotate(-2deg); }
-.l-stamp { position: absolute; right: 6%; bottom: 4%; padding: 12px 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(10,12,20,.92); font-size: .72rem; font-weight: 700; letter-spacing: .08em; }
 
 .l-wrap { width: min(100% - 32px, 1280px); margin: 0 auto; }
 .l-section { padding-top: 112px; }
-.l-timeline { box-sizing: border-box; padding: 36px 40px; border-radius: 20px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.025); }
-.l-track { position: relative; height: 8px; border-radius: 4px; background: rgba(255,255,255,.08); }
-.l-fill { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #9382ff, #75a8ff); transition: width .6s; }
-.l-dot { position: absolute; top: -5px; width: 18px; height: 18px; border-radius: 50%; border: 3px solid #07090f; }
-.l-start { left: 0; background: #9382ff; }
-.l-end { right: 0; background: #2a3050; }
-.l-now { top: -7px; width: 22px; height: 22px; background: #fff; border: 4px solid #9382ff; box-shadow: 0 0 20px rgba(147,130,255,.7); transform: translateX(-50%); }
-.l-tl-labels { display: flex; justify-content: space-between; gap: 12px; margin-top: 22px; font-size: .9rem; }
-.l-tl-labels strong, .l-tl-labels span { display: block; }
-.l-tl-labels span { color: #7b8396; margin-top: 4px; font-size: .82rem; }
-.l-c { text-align: center; } .l-r { text-align: right; } .l-accent { color: #c3b8ff; }
-
 .l-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 32px; }
 .l-head small, .l-partners small { color: #929bad; font-size: .7rem; font-weight: 700; letter-spacing: .16em; }
 .l-head h2 { margin: 10px 0 0; font-size: clamp(2rem, 3.6vw, 2.75rem); letter-spacing: -.05em; font-weight: 750; line-height: 1.05; }
@@ -300,7 +268,6 @@ function addToCalendar() {
   .l-why { grid-template-columns: 1fr; }
   .l-section { padding-top: 72px; }
   .l-final { padding: 32px 24px; }
-  .l-timeline { padding: 28px 20px; }
 }
 @media (max-width: 520px) {
   .l-banner-date { display: none; }
@@ -309,7 +276,5 @@ function addToCalendar() {
   .l-num { width: 72px; height: 76px; border-radius: 14px; }
   .l-mini b { width: 64px; height: 64px; font-size: 1.9rem; }
   .l-collage { height: 400px; }
-  .l-tl-labels { font-size: .78rem; }
 }
-@media (prefers-reduced-motion: reduce) { .l-fill { transition: none; } }
 </style>
