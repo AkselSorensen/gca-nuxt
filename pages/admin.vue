@@ -1018,11 +1018,11 @@ const maintenanceSaved = ref(false)
 const launchEnabled = ref(false)
 const launchDate = ref('')
 const launchTime = ref('')
-const pad2 = (n: number) => String(n).padStart(2, '0')
 function setLaunchFrom(iso: string) {
   const d = new Date(iso)
-  launchDate.value = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
-  launchTime.value = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`
+  const two = (n: number) => String(n).padStart(2, '0')
+  launchDate.value = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`
+  launchTime.value = `${two(d.getHours())}:${two(d.getMinutes())}`
 }
 function setLaunchIn(hours: number) {
   const d = new Date(Date.now() + hours * 3600000)
