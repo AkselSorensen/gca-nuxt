@@ -7,7 +7,8 @@ export const useMaintenance = () => {
 
   async function refresh() {
     try {
-      const result = await $fetch<{ maintenanceMode: boolean; maintenanceMessage?: string }>('/api/maintenance')
+      const result = await $fetch<{ maintenanceMode: boolean; maintenanceMessage?: string; themeNoel?: string }>('/api/maintenance')
+      useState<string>('site-theme-noel', () => 'auto').value = result.themeNoel || 'auto'
       settings.value = {
         enabled: Boolean(result.maintenanceMode),
         message: result.maintenanceMessage || DEFAULT_MESSAGE,

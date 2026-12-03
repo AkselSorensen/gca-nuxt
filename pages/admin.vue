@@ -627,6 +627,36 @@
         </div>
       </div>
 
+      <div v-if="activeTab === 'themes'" class="tab-content">
+        <div class="tab-header">
+          <div><h2>Thèmes</h2><p class="tab-desc">Habillage du site pour les fêtes : guirlande, neige, couleurs chaudes et compte à rebours</p></div>
+          <span class="maintenance-state" :class="{ active: noelPreviewActive }"><i></i>{{ noelPreviewActive ? 'Noël visible sur le site' : 'Thème de Noël masqué' }}</span>
+        </div>
+        <section class="editor-card theme-card">
+          <h3>Thème de Noël</h3>
+          <p class="theme-note">Les visiteurs peuvent aussi le couper eux-mêmes avec le bouton flocon en bas à droite du site.</p>
+          <div class="theme-options" role="radiogroup" aria-label="Thème de Noël">
+            <label class="theme-option" :class="{ selected: themeNoel === 'auto' }">
+              <input type="radio" name="theme-noel" value="auto" v-model="themeNoel" />
+              <strong>Automatique</strong><span>Actif du 1er décembre au 6 janvier, puis coupé tout seul</span>
+            </label>
+            <label class="theme-option" :class="{ selected: themeNoel === 'on' }">
+              <input type="radio" name="theme-noel" value="on" v-model="themeNoel" />
+              <strong>Toujours activé</strong><span>Visible tout de suite, quelle que soit la date</span>
+            </label>
+            <label class="theme-option" :class="{ selected: themeNoel === 'off' }">
+              <input type="radio" name="theme-noel" value="off" v-model="themeNoel" />
+              <strong>Désactivé</strong><span>Le site garde son apparence normale</span>
+            </label>
+          </div>
+          <button class="btn-primary" :disabled="themeSaving" @click="saveTheme">
+            <span v-if="themeSaving" class="spinner"></span>
+            {{ themeSaving ? 'Enregistrement…' : 'Enregistrer' }}
+          </button>
+          <p v-if="themeSaved" class="maintenance-saved">Thème enregistré ✓ (visible sous 30 secondes sur le site)</p>
+        </section>
+      </div>
+
     </main>
   </div>
   <ToastNotif ref="toastRef" />
@@ -964,6 +994,30 @@ const maintenanceForm = reactive({ enabled: false, message: defaultMaintenanceMe
 const maintenanceLoading = ref(false)
 const maintenanceSaving = ref(false)
 const maintenanceSaved = ref(false)
+// Thème de Noël (réglage du site : auto / on / off)
+const themeNoel = ref<'auto' | 'on' | 'off'>('auto')
+const themeSaving = ref(false)
+const themeSaved = ref(false)
+const noelPreviewActive = computed(() => {
+  if (themeNoel.value === 'on') return true
+  if (themeNoel.value === 'off') return false
+  const d = new Date()
+  return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6)
+})
+async function saveTheme() {
+  themeSaving.value = true
+  themeSaved.value = false
+  try {
+    await $fetch(api + '/api/admin/settings', { credentials: 'include', method: 'PATCH', body: { themeNoel: themeNoel.value } })
+    useState<string>('site-theme-noel', () => 'auto').value = themeNoel.value
+    themeSaved.value = true
+    toastRef.value?.show('success', 'Thème enregistré')
+  } catch (error: any) {
+    toastRef.value?.show('error', error?.data?.statusMessage || 'Impossible d’enregistrer le thème')
+  } finally {
+    themeSaving.value = false
+  }
+}
 
 // Garde admin : côté client uniquement - on attend la vérification d'auth
 // (sinon user est null au setup → redirect home à CHAQUE chargement, même admin).
@@ -985,6 +1039,7 @@ const tabs = [
   { id:'tags', label:'Tags', icon:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.83z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>' },
   { id:'revenue', label:'Revenus', icon:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>' },
   { id:'maintenance', label:'Maintenance', icon:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a5 5 0 0 0-6.4 6.4L3 18l3 3 5.3-5.3a5 5 0 0 0 6.4-6.4L14 13l-3-3z"/><path d="m15 5 4 4"/></svg>' },
+  { id:'themes', label:'Thèmes', icon:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M4.5 7l15 10M19.5 7l-15 10"/></svg>' },
 ]
 
 async function loadMaintenanceSettings() {
@@ -994,6 +1049,7 @@ async function loadMaintenanceSettings() {
     maintenanceForm.enabled = Boolean(result.maintenanceMode)
     maintenanceForm.message = result.maintenanceMessage || defaultMaintenanceMessage
     updateMaintenance(maintenanceForm.enabled, maintenanceForm.message)
+    themeNoel.value = ['on', 'off'].includes(result.themeNoel) ? result.themeNoel : 'auto'
   } catch (error: any) {
     toastRef.value?.show('error', error?.data?.statusMessage || 'Impossible de charger les réglages de maintenance')
   } finally {
@@ -2431,4 +2487,14 @@ onMounted(() => { loadProducts(); loadUsers(); loadFormData(); loadFeaturedData(
 .preview-orbit { position:absolute;width:240px;height:240px;border:1px solid rgba(143,158,232,.11);border-radius:50%; }
 .orbit-a { right:-30px;top:-110px; }.orbit-b { right:-65px;top:-145px;width:310px;height:310px;border-style:dashed; }
 @media(max-width:850px) { .maintenance-admin-grid { grid-template-columns:1fr; } }
+.theme-card { display:grid; gap:16px; max-width:720px; }
+.theme-card h3 { margin:0; font-size:1.05rem; }
+.theme-note { margin:0; color:var(--text-muted); font-size:.85rem; }
+.theme-options { display:grid; gap:10px; }
+.theme-option { display:grid; grid-template-columns:20px 1fr; column-gap:12px; row-gap:2px; align-items:center; padding:14px 16px; border-radius:12px; border:1px solid var(--border); background:var(--bg-card); cursor:pointer; transition:border-color .15s, background-color .15s; }
+.theme-option:hover { border-color:var(--border-hover); }
+.theme-option.selected { border-color:var(--primary); background:var(--primary-glow); }
+.theme-option input { grid-row:1 / span 2; accent-color:var(--primary); }
+.theme-option strong { font-size:.95rem; }
+.theme-option span { grid-column:2; color:var(--text-secondary); font-size:.82rem; }
 </style>

@@ -11,6 +11,7 @@
         <div class="footer-links"><h4>{{ t('footer.support') }}</h4><a href="https://discord.gg/KDsEzGRnKs" target="_blank" rel="noopener">{{ t('footer.discord') }}</a><NuxtLink to="/contact">{{ t('footer.contact') }}</NuxtLink></div>
       </div>
       <div class="footer-bottom">
+        <p v-if="noelOn" class="noel-footer-msg">{{ tr('Joyeuses fêtes de la part de toute l’équipe GSA', 'Happy holidays from the whole GSA team') }}</p>
         <p>&copy; {{ new Date().getFullYear() }} GSA. {{ t('footer.rights') }}</p>
       </div>
     </div>
@@ -18,7 +19,8 @@
 </template>
 
 <script setup lang="ts">
-const { t } = useLang()
+const { t, tr } = useLang()
+const { on: noelOn } = useNoel()
 </script>
 
 <style scoped>

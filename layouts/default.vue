@@ -1,6 +1,7 @@
 <template>
-  <div class="site-shell">
+  <div class="site-shell" :class="{ noel: noelOn }">
     <AppHeader />
+    <ChristmasTheme />
     <main id="main-content"><slot /></main>
     <AppFooter />
     <AppLoader :visible="showLoader" />
@@ -52,6 +53,8 @@ useHead({
     },
   ],
 })
+
+const { on: noelOn } = useNoel()
 
 // Loader stylé entre les pages : apparaît si la navigation dépasse ~250ms
 const { isLoading } = useLoadingIndicator()

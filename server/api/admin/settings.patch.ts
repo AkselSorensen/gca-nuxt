@@ -6,8 +6,8 @@ import { query } from '../../services/db'
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const body = await readBody(event)
-  const { maintenanceMode, maintenanceMessage } = body || {}
-  if (maintenanceMode === undefined && maintenanceMessage === undefined) throw createError({ statusCode: 400, statusMessage: 'A maintenance setting is required' })
+  const { maintenanceMode, maintenanceMessage, themeNoel } = body || {}
+  if (maintenanceMode === undefined && maintenanceMessage === undefined && themeNoel === undefined) throw createError({ statusCode: 400, statusMessage: 'A maintenance setting is required' })
   if (maintenanceMessage !== undefined && typeof maintenanceMessage !== 'string') {
     throw createError({ statusCode: 400, statusMessage: 'maintenanceMessage must be a string' })
   }
@@ -20,6 +20,14 @@ export default defineEventHandler(async (event) => {
         [maintenanceMode ? 'true' : 'false']
       )
     }
+    if (themeNoel !== undefined) {
+      if (!['auto', 'on', 'off'].includes(themeNoel)) throw createError({ statusCode: 400, statusMessage: 'themeNoel must be auto, on or off' })
+      await query(
+        `INSERT INTO settings (key, value) VALUES ('theme_noel', $1)
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+        [themeNoel]
+      )
+    }
     if (maintenanceMessage !== undefined) {
       await query(
         `INSERT INTO settings (key, value) VALUES ('maintenance_message', $1)
@@ -27,7 +35,7 @@ export default defineEventHandler(async (event) => {
         [maintenanceMessage.slice(0, 300)]
       )
     }
-    return { ok: true, maintenanceMode: Boolean(maintenanceMode), maintenanceMessage: maintenanceMessage?.slice(0, 300) }
+    return { ok: true, maintenanceMode: Boolean(maintenanceMode), maintenanceMessage: maintenanceMessage?.slice(0, 300), themeNoel }
   } catch (error: any) {
     if (error?.statusCode) throw error
     console.error('Settings update error:', error)
