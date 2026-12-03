@@ -17,7 +17,6 @@
     <section class="l-hero">
       <div class="l-glow"></div>
       <div class="l-hero-copy">
-        <div class="l-chip"><i></i>{{ tr('OUVERTURE PUBLIQUE', 'PUBLIC OPENING') }} · {{ openShort }}</div>
         <h1>{{ tr('La boutique', 'The store') }}<br />{{ tr('des créateurs', 'for creators') }}<br /><span>{{ countdownTitle }}</span></h1>
         <p class="l-desc">{{ message }}</p>
 
@@ -138,7 +137,6 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
 const loc = computed(() => (locale.value === 'en' ? 'en-GB' : 'fr-FR'))
 const fmt = (iso: string, opts: Intl.DateTimeFormatOptions) => (iso ? new Date(iso).toLocaleString(loc.value, opts) : '')
 const openLabel = computed(() => cap(fmt(props.launchAt, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })))
-const openShort = computed(() => fmt(props.launchAt, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).toUpperCase())
 function cap(s: string) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s }
 const message = computed(() => props.message || tr('Des assets premium, vérifiés un par un, prêts à déployer.', 'Premium assets, verified one by one, ready to deploy.'))
 
@@ -179,7 +177,7 @@ function addToCalendar() {
 .tick { font-variant-numeric: tabular-nums; }
 .l-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 20px; padding: 10px 16px; background: linear-gradient(90deg, #2b2466, #1d3a7a); border-bottom: 1px solid rgba(255,255,255,.1); font-size: .85rem; font-weight: 600; }
 .l-live { display: inline-flex; align-items: center; gap: 8px; }
-.l-live i, .l-chip i { width: 8px; height: 8px; border-radius: 50%; background: #75cbb0; box-shadow: 0 0 10px #75cbb0; }
+.l-live i { width: 8px; height: 8px; border-radius: 50%; background: #75cbb0; box-shadow: 0 0 10px #75cbb0; }
 .l-banner b { color: #fff; font-weight: 800; }
 .l-banner-date { color: #b9c4ee; font-weight: 500; }
 .l-banner-link { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
@@ -196,7 +194,6 @@ function addToCalendar() {
 .l-hero { position: relative; width: min(100% - 32px, 1280px); margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 56px; padding: 24px 0 80px; }
 .l-glow { position: absolute; left: 30%; top: -60px; width: 1100px; height: 720px; background: radial-gradient(ellipse at center, rgba(98,88,240,.28), transparent 62%); pointer-events: none; }
 .l-hero-copy { position: relative; flex: 1.1 1 520px; min-width: 0; }
-.l-chip { display: inline-flex; align-items: center; gap: 10px; padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(117,203,176,.3); background: rgba(117,203,176,.07); color: #8fe0c6; font-size: .75rem; font-weight: 700; letter-spacing: .08em; }
 .l-hero h1 { margin: 26px 0 0; font-size: clamp(2.8rem, 6.4vw, 5.75rem); line-height: .97; letter-spacing: -.07em; font-weight: 750; }
 .l-hero h1 span { background: linear-gradient(100deg, #c0cdff 0%, #9382ff 49%, #75a8ff 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: #9aaeff; }
 .l-desc { margin: 26px 0 0; max-width: 500px; color: #9da5b4; font-size: 1.06rem; line-height: 1.75; }

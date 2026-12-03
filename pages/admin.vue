@@ -2548,7 +2548,12 @@ onMounted(() => { loadProducts(); loadUsers(); loadFormData(); loadFeaturedData(
 .theme-option span { grid-column:2; color:var(--text-secondary); font-size:.82rem; }
 .launch-card { margin-top:18px;padding:16px;border-radius:12px;border:1px solid var(--border);background:var(--bg-surface); }
 .launch-fields { display:grid;gap:12px;margin-top:14px; }
-.launch-row { display:grid;grid-template-columns:1fr 140px;gap:12px; }
+.launch-row { display:grid;grid-template-columns:1fr 150px;gap:12px; }
+.launch-row .field { display:grid;gap:8px;margin:0; }
+.launch-row .field label { font-size:.82rem;font-weight:700;color:var(--text); }
+.launch-row .field input { width:100%;box-sizing:border-box;height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--border-hover);background:var(--bg);color:var(--text);font:inherit;font-size:.9rem;outline:none;color-scheme:dark;transition:border-color .15s,box-shadow .15s; }
+.launch-row .field input:focus { border-color:var(--primary);box-shadow:0 0 0 3px rgba(47,125,246,0.12); }
+.launch-row .field input::-webkit-calendar-picker-indicator { cursor:pointer;opacity:.7; }
 .launch-presets { display:flex;flex-wrap:wrap;gap:8px; }
 .launch-presets button { padding:7px 12px;border-radius:999px;border:1px solid var(--border-hover);background:transparent;color:var(--text);font-size:.8rem;font-weight:600;cursor:pointer; }
 .launch-presets button:hover { background:var(--bg-elevated); }
