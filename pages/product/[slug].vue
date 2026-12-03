@@ -435,9 +435,10 @@ const videoEmbedUrl = computed(() => {
   const v = product.value?.videoUrl
   if (!v) return ''
   const m = String(v).match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/)
-  // youtube-nocookie.com : mode confidentialité renforcée - se charge aussi avec les
-  // bloqueurs de traqueurs (uBlock/Brave) qui font "charger à l'infini" sur youtube.com/embed
-  return m ? `https://www.youtube-nocookie.com/embed/${m[1]}` : ''
+  // youtube.com/embed (et non youtube-nocookie.com) : seul ce domaine affiche l'écran de fin de la vidéo
+  // (les vidéos suggérées dans les cadres, réglées dans YouTube Studio). Si le lecteur ne démarre pas
+  // (bloqueur de traqueurs), le lien « Ouvrir sur YouTube » apparaît déjà sous la vidéo.
+  return m ? `https://www.youtube.com/embed/${m[1]}` : ''
 })
 
 // Miniature YouTube (preview de la vidéo sans la jouer)
