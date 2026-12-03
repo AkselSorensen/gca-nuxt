@@ -6,8 +6,8 @@ import { query } from '../../services/db'
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const body = await readBody(event)
-  const { maintenanceMode, maintenanceMessage, themeNoel } = body || {}
-  if (maintenanceMode === undefined && maintenanceMessage === undefined && themeNoel === undefined) throw createError({ statusCode: 400, statusMessage: 'A maintenance setting is required' })
+  const { maintenanceMode, maintenanceMessage, themeNoel, launchAt } = body || {}
+  if (maintenanceMode === undefined && maintenanceMessage === undefined && themeNoel === undefined && launchAt === undefined) throw createError({ statusCode: 400, statusMessage: 'A maintenance setting is required' })
   if (maintenanceMessage !== undefined && typeof maintenanceMessage !== 'string') {
     throw createError({ statusCode: 400, statusMessage: 'maintenanceMessage must be a string' })
   }
@@ -19,6 +19,22 @@ export default defineEventHandler(async (event) => {
          ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
         [maintenanceMode ? 'true' : 'false']
       )
+    }
+    // Compte à rebours de réouverture : date ISO (dans le futur) ou '' pour l'arrêter
+    if (launchAt !== undefined) {
+      if (launchAt === '' || launchAt === null) {
+        await query("DELETE FROM settings WHERE key IN ('launch_at', 'launch_from')")
+      } else {
+        const at = Date.parse(String(launchAt))
+        if (!Number.isFinite(at)) throw createError({ statusCode: 400, statusMessage: 'launchAt must be a valid date' })
+        const iso = new Date(at).toISOString()
+        const prev = await query("SELECT value FROM settings WHERE key = 'launch_at'")
+        await query(`INSERT INTO settings (key, value) VALUES ('launch_at', $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [iso])
+        // Début du décompte (barre de progression) : repart de maintenant quand la date change
+        if (prev.rows[0]?.value !== iso) {
+          await query(`INSERT INTO settings (key, value) VALUES ('launch_from', $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [new Date().toISOString()])
+        }
+      }
     }
     if (themeNoel !== undefined) {
       if (!['auto', 'on', 'off'].includes(themeNoel)) throw createError({ statusCode: 400, statusMessage: 'themeNoel must be auto, on or off' })

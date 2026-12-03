@@ -606,6 +606,26 @@
               <textarea id="maintenance-message" v-model="maintenanceForm.message" rows="4" maxlength="300" placeholder="Expliquez brièvement l’intervention en cours…"></textarea>
               <small>{{ maintenanceForm.message.length }}/300 caractères</small>
             </div>
+            <div class="launch-card">
+              <div class="maintenance-switch-row">
+                <div><h3>Compte à rebours de réouverture</h3><p>Affiche une page de lancement avec le temps restant. À zéro, la maintenance s’arrête et le site s’ouvre tout seul.</p></div>
+                <button type="button" class="maintenance-switch" :class="{ enabled: launchEnabled }" role="switch" :aria-checked="launchEnabled" @click="launchEnabled = !launchEnabled">
+                  <span></span>{{ launchEnabled ? 'ON' : 'OFF' }}
+                </button>
+              </div>
+              <div v-if="launchEnabled" class="launch-fields">
+                <div class="launch-row">
+                  <div class="field"><label for="launch-date">Date d’ouverture</label><input id="launch-date" v-model="launchDate" type="date" /></div>
+                  <div class="field"><label for="launch-time">Heure</label><input id="launch-time" v-model="launchTime" type="time" /></div>
+                </div>
+                <div class="launch-presets">
+                  <button type="button" @click="setLaunchIn(24)">Dans 24 h</button>
+                  <button type="button" @click="setLaunchIn(48)">Dans 48 h</button>
+                  <button type="button" @click="setLaunchIn(72)">Dans 72 h</button>
+                </div>
+                <small v-if="launchPreview">Ouverture : {{ launchPreview }}. Les admins gardent l’accès pendant le compte à rebours.</small>
+              </div>
+            </div>
             <div class="maintenance-admin-note"><span>ⓘ</span> Les pages d’administration et de connexion restent accessibles.</div>
             <button class="btn-primary maintenance-save" :disabled="maintenanceSaving || maintenanceLoading" @click="saveMaintenanceSettings">
               <span v-if="maintenanceSaving" class="spinner"></span>
@@ -994,6 +1014,28 @@ const maintenanceForm = reactive({ enabled: false, message: defaultMaintenanceMe
 const maintenanceLoading = ref(false)
 const maintenanceSaving = ref(false)
 const maintenanceSaved = ref(false)
+// Compte à rebours de réouverture (page de lancement)
+const launchEnabled = ref(false)
+const launchDate = ref('')
+const launchTime = ref('')
+const pad2 = (n: number) => String(n).padStart(2, '0')
+function setLaunchFrom(iso: string) {
+  const d = new Date(iso)
+  launchDate.value = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
+  launchTime.value = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`
+}
+function setLaunchIn(hours: number) {
+  const d = new Date(Date.now() + hours * 3600000)
+  d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5, 0, 0)
+  setLaunchFrom(d.toISOString())
+}
+const launchIso = computed(() => {
+  if (!launchEnabled.value || !launchDate.value || !launchTime.value) return ''
+  const d = new Date(`${launchDate.value}T${launchTime.value}`)
+  return Number.isNaN(d.getTime()) ? '' : d.toISOString()
+})
+const launchPreview = computed(() => launchIso.value ? new Date(launchIso.value).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '')
+
 // Thème de Noël (réglage du site : auto / on / off)
 const themeNoel = ref<'auto' | 'on' | 'off'>('auto')
 const themeSaving = ref(false)
@@ -1048,7 +1090,9 @@ async function loadMaintenanceSettings() {
     const result = await $fetch(api + '/api/admin/settings', { credentials: 'include' })
     maintenanceForm.enabled = Boolean(result.maintenanceMode)
     maintenanceForm.message = result.maintenanceMessage || defaultMaintenanceMessage
-    updateMaintenance(maintenanceForm.enabled, maintenanceForm.message)
+    updateMaintenance(maintenanceForm.enabled, maintenanceForm.message, result.launchAt || '', result.launchFrom || '')
+    launchEnabled.value = Boolean(result.launchAt)
+    if (result.launchAt) setLaunchFrom(result.launchAt)
     themeNoel.value = ['on', 'off'].includes(result.themeNoel) ? result.themeNoel : 'auto'
   } catch (error: any) {
     toastRef.value?.show('error', error?.data?.statusMessage || 'Impossible de charger les réglages de maintenance')
@@ -1058,16 +1102,21 @@ async function loadMaintenanceSettings() {
 }
 
 async function saveMaintenanceSettings() {
+  if (launchEnabled.value) {
+    if (!launchIso.value) return toastRef.value?.show('error', 'Choisissez la date et l’heure d’ouverture')
+    if (new Date(launchIso.value).getTime() <= Date.now() + 30000) return toastRef.value?.show('error', 'La date d’ouverture doit être dans le futur')
+    maintenanceForm.enabled = true // le compte à rebours s'affiche sur la page de maintenance
+  }
   maintenanceSaving.value = true
   maintenanceSaved.value = false
   try {
     await $fetch(api + '/api/admin/settings', {
       credentials: 'include',
       method: 'PATCH',
-      body: { maintenanceMode: maintenanceForm.enabled, maintenanceMessage: maintenanceForm.message.slice(0, 300) },
+      body: { maintenanceMode: maintenanceForm.enabled, maintenanceMessage: maintenanceForm.message.slice(0, 300), launchAt: launchIso.value },
     })
     maintenanceForm.message = maintenanceForm.message.slice(0, 300)
-    updateMaintenance(maintenanceForm.enabled, maintenanceForm.message)
+    updateMaintenance(maintenanceForm.enabled, maintenanceForm.message, launchIso.value, '')
     maintenanceSaved.value = true
     toastRef.value?.show('success', maintenanceForm.enabled ? 'Mode maintenance activé' : 'Réglages de maintenance enregistrés')
   } catch (error: any) {
@@ -2497,4 +2546,11 @@ onMounted(() => { loadProducts(); loadUsers(); loadFormData(); loadFeaturedData(
 .theme-option input { grid-row:1 / span 2; accent-color:var(--primary); }
 .theme-option strong { font-size:.95rem; }
 .theme-option span { grid-column:2; color:var(--text-secondary); font-size:.82rem; }
+.launch-card { margin-top:18px;padding:16px;border-radius:12px;border:1px solid var(--border);background:var(--bg-surface); }
+.launch-fields { display:grid;gap:12px;margin-top:14px; }
+.launch-row { display:grid;grid-template-columns:1fr 140px;gap:12px; }
+.launch-presets { display:flex;flex-wrap:wrap;gap:8px; }
+.launch-presets button { padding:7px 12px;border-radius:999px;border:1px solid var(--border-hover);background:transparent;color:var(--text);font-size:.8rem;font-weight:600;cursor:pointer; }
+.launch-presets button:hover { background:var(--bg-elevated); }
+.launch-fields small { color:var(--text-secondary);font-size:.8rem;line-height:1.5; }
 </style>

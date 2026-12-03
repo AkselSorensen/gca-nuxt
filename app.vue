@@ -1,5 +1,7 @@
 <template>
   <div v-if="((maintenance.enabled && !isAdminSession) || route.query.maintenancePreview === '1') && route.path !== '/admin' && !(route.path === '/login' && route.query.admin === '1')" class="maintenance-screen">
+    <!-- Compte à rebours de réouverture : vraie page de lancement par-dessus la page de maintenance -->
+    <LaunchPage v-if="maintenance.launchAt && route.query.maintenancePreview !== '1'" :launch-at="maintenance.launchAt" :launch-from="maintenance.launchFrom" :message="launchMessage" />
     <div class="maintenance-noise"></div>
     <header class="maintenance-topbar">
       <NuxtLink to="/" class="maintenance-brand" :aria-label="tr(`GSA, accueil`, `GSA, home`)"><img src="/logo-sm.webp" alt="GSA" class="maintenance-logo" width="69" height="46" decoding="async" /><small>MARKETPLACE</small></NuxtLink>
@@ -54,6 +56,8 @@ const maintenanceText = computed(() => {
     ? tr(FR_MAINTENANCE_DEFAULT, 'The site is temporarily unavailable while we make a few improvements. Thank you for your patience.')
     : m
 })
+// Le message de maintenance personnalisé accompagne le compte à rebours (le texte par défaut est remplacé par celui du lancement)
+const launchMessage = computed(() => (maintenance.value.message && maintenance.value.message !== FR_MAINTENANCE_DEFAULT ? maintenance.value.message : ''))
 useHead({ htmlAttrs: { lang: () => locale.value } })
 const { settings: maintenance, refresh } = useMaintenance()
 await refresh()
