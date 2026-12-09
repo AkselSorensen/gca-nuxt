@@ -10,7 +10,11 @@
     <!-- En-tête -->
     <header class="l-nav">
       <div class="l-brand"><img src="/logo-sm.webp" alt="GSA" width="66" height="44" /><small>MARKETPLACE</small></div>
-      <a href="/login?admin=1" class="l-ghost">{{ tr('Connexion admin', 'Admin login') }}</a>
+      <div class="l-nav-actions">
+        <a href="/login?seller=1" class="l-ghost">{{ tr('Connexion vendeur', 'Seller login') }}</a>
+        <a href="/register?seller=1" class="l-ghost">{{ tr('Créer un compte vendeur', 'Create a seller account') }}</a>
+        <a href="/login?admin=1" class="l-ghost l-admin">{{ tr('Connexion admin', 'Admin login') }}</a>
+      </div>
     </header>
 
     <!-- Hero -->
@@ -185,6 +189,7 @@ function addToCalendar() {
 .l-brand { display: flex; align-items: center; gap: 12px; }
 .l-brand img { height: 44px; width: auto; }
 .l-brand small { padding-left: 12px; border-left: 1px solid rgba(255,255,255,.14); color: #8a92a3; font-size: .56rem; font-weight: 700; letter-spacing: .18em; }
+.l-nav-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .l-ghost { display: inline-flex; align-items: center; color: #e8ecf7; border: 1px solid rgba(255,255,255,.14); border-radius: 10px; padding: 10px 16px; font-size: .85rem; font-weight: 600; text-decoration: none; background: transparent; cursor: pointer; font-family: inherit; transition: background-color .15s, border-color .15s; }
 .l-ghost:hover { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.28); }
 .l-btn { min-height: 54px; padding: 0 26px; font-size: .95rem; border-radius: 12px; }
@@ -267,6 +272,9 @@ function addToCalendar() {
   .l-final { padding: 32px 24px; }
 }
 @media (max-width: 520px) {
+  .l-nav { height: auto; min-height: 76px; padding: 12px 0; gap: 12px; }
+  .l-admin { display: none; }
+  .l-nav-actions .l-ghost { padding: 8px 12px; font-size: .78rem; }
   .l-banner-date { display: none; }
   .l-clock { gap: 6px; }
   .l-sep { font-size: 1.8rem; }

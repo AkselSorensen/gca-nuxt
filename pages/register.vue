@@ -249,7 +249,7 @@ if (process.client) {
 }
 const termsScrollRef = ref<HTMLElement | null>(null)
 
-const accountType = ref('buyer')
+const accountType = ref(useRoute().query.seller === '1' ? 'seller' : 'buyer')
 const username = ref(''); const email = ref(''); const password = ref('')
 const shopName = ref(''); const discord = ref(''); const sellerDescription = ref('')
 const discordLinked = ref('')
@@ -371,7 +371,7 @@ function registerDiscord() {
   // Honore ?redirect= (ex. guest qui voulait acheter → retour sur la page produit)
   const redirect = route.query.redirect ? String(route.query.redirect) : ''
   const params = new URLSearchParams({
-    return_url: redirect || route.path,
+    return_url: redirect || (route.query.seller === '1' ? '/register?seller=1' : route.path),
     account_type: accountType.value === 'seller' ? 'seller' : 'buyer',
   })
   if (accountType.value === 'seller') {
@@ -396,7 +396,7 @@ function joinDiscord() {
   window.addEventListener('focus', onFocus)
 }
 function linkDiscord() {
-  window.location.href = '/auth/discord?return_url=' + encodeURIComponent(window.location.origin + '/register')
+  window.location.href = '/auth/discord?return_url=' + encodeURIComponent(window.location.origin + '/register' + (route.query.seller === '1' ? '?seller=1' : ''))
 }
 
 onMounted(async () => {

@@ -12,7 +12,9 @@ const { t, tr } = useLang()
 const route = useRoute()
 // ?admin=1 (bouton de l'écran de maintenance) → uniquement le formulaire admin
 const adminOnly = route.query.admin === '1'
-const tab = ref(adminOnly ? 'admin' : 'user')
+// ?seller=1 (bouton de l'écran de maintenance) → ouvre directement l'onglet vendeur
+const sellerFlow = route.query.seller === '1'
+const tab = ref(adminOnly ? 'admin' : sellerFlow ? 'seller' : 'user')
 const email = ref('')
 const password = ref('')
 const error = ref(route.query.error === 'banned' ? tr("Votre compte a été suspendu. Contactez le support.", "Your account has been suspended. Please contact support.") : '')
@@ -26,7 +28,11 @@ if (process.client) {
     await checkAuth(true)
     // Via le bouton admin (?admin=1) : aucune redirection automatique, il faut cliquer ou se connecter.
     // Sur la page de connexion normale, un utilisateur déjà connecté retourne à l'accueil.
-    if (user.value?.id && !adminOnly) navigateTo('/')
+    if (user.value?.id && !adminOnly) {
+      // Retour de connexion vendeur : direction sa boutique (ou la page d'attente de validation)
+      if (sellerFlow && user.value.role === 'seller') navigateTo(user.value.slug ? '/seller/' + user.value.slug : '/seller/pending')
+      else navigateTo('/')
+    }
   })
 }
 
@@ -40,7 +46,7 @@ function discordLogin() {
   // Honore ?redirect= (ex. guest qui voulait acheter → retour sur la page produit)
   const redirect = route.query.redirect ? String(route.query.redirect) : ''
   const params = new URLSearchParams({
-    return_url: redirect || route.path,
+    return_url: redirect || (sellerFlow ? '/login?seller=1' : route.path),
     account_type: isSeller ? 'seller' : 'buyer',
   })
   window.location.href = '/auth/discord?' + params.toString()

@@ -3,9 +3,11 @@
 // (routeRules : '/' 60 s, '/catalogue' + '/product/**' 300 s).
 import { useStorage } from '#imports'
 import { clearMemo } from './memo'
+import { clearPageCache } from './pageCache'
 
 export async function purgeRouteCache(): Promise<number> {
   clearMemo()
+  clearPageCache()
   try {
     const storage = useStorage('cache')
     const keys = await storage.getKeys('nitro:routes')

@@ -2,6 +2,7 @@
 import { defineEventHandler, readBody, createError } from 'h3'
 import { requireAdmin } from '../../utils/auth'
 import { query } from '../../services/db'
+import { clearPageCache } from '../../utils/pageCache'
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
@@ -51,6 +52,7 @@ export default defineEventHandler(async (event) => {
         [maintenanceMessage.slice(0, 300)]
       )
     }
+    clearPageCache() // maintenance, thème, compte à rebours : les pages rangées ne sont plus valables
     return { ok: true, maintenanceMode: Boolean(maintenanceMode), maintenanceMessage: maintenanceMessage?.slice(0, 300), themeNoel }
   } catch (error: any) {
     if (error?.statusCode) throw error

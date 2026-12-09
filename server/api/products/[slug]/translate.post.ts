@@ -4,6 +4,7 @@ import { defineEventHandler, getRouterParam, createError, getRequestHeader, getR
 import { query } from '../../../services/db'
 import { translateProduct, deeplEnabled, enFields } from '../../../services/productI18n'
 import { clearMemo } from '../../../utils/memo'
+import { clearPageCache } from '../../../utils/pageCache'
 
 // Limites pour protéger le quota DeepL gratuit : 6 traductions par visiteur et par heure, 60 au total
 const perIp = new Map<string, { n: number; at: number }>()
@@ -25,7 +26,7 @@ export default defineEventHandler(async (event) => {
   try {
     if (mine.n >= 6 || globalN >= 60) throw createError({ statusCode: 429, statusMessage: 'Too many translations, try again later' })
     const status = await translateProduct(id)
-    if (status === 'ok') { mine.n++; globalN++; perIp.set(ip, mine); clearMemo() }
+    if (status === 'ok') { mine.n++; globalN++; perIp.set(ip, mine); clearMemo(); clearPageCache() }
     return { ok: true, status, ...enFields(id) }
   } catch (e: any) {
     if (e?.statusCode) throw e

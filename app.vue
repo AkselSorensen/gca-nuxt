@@ -1,5 +1,5 @@
 <template>
-  <div v-if="((maintenance.enabled && !isAdminSession) || route.query.maintenancePreview === '1') && route.path !== '/admin' && !(route.path === '/login' && route.query.admin === '1')" class="maintenance-screen">
+  <div v-if="((maintenance.enabled && !isAdminSession) || route.query.maintenancePreview === '1') && route.path !== '/admin' && !(route.path === '/login' && route.query.admin === '1') && !sellerOpenRoute" class="maintenance-screen">
     <!-- Compte à rebours de réouverture : vraie page de lancement par-dessus la page de maintenance -->
     <LaunchPage v-if="maintenance.launchAt && route.query.maintenancePreview !== '1'" :launch-at="maintenance.launchAt" :launch-from="maintenance.launchFrom" :message="launchMessage" />
     <div class="maintenance-noise"></div>
@@ -7,6 +7,8 @@
       <NuxtLink to="/" class="maintenance-brand" :aria-label="tr(`GSA, accueil`, `GSA, home`)"><img src="/logo-sm.webp" alt="GSA" class="maintenance-logo" width="69" height="46" decoding="async" /><small>MARKETPLACE</small></NuxtLink>
       <div class="maintenance-actions">
         <div class="maintenance-live"><span></span> {{ tr(`Intervention en cours`, `Work in progress`) }}</div>
+        <a href="/login?seller=1" class="maintenance-admin-btn">{{ tr(`Connexion vendeur`, `Seller login`) }}</a>
+        <a href="/register?seller=1" class="maintenance-admin-btn">{{ tr(`Créer un compte vendeur`, `Create a seller account`) }}</a>
         <a href="/login?admin=1" class="maintenance-admin-btn">{{ tr(`Connexion admin`, `Admin login`) }}</a>
       </div>
     </header>
@@ -32,6 +34,8 @@
         <div class="art-coordinates">48°51' N<br />02°21' E</div>
       </section>
     </main>
+    <a href="/login?seller=1" class="maintenance-admin-btn-mobile">{{ tr(`Connexion vendeur`, `Seller login`) }}</a>
+    <a href="/register?seller=1" class="maintenance-admin-btn-mobile">{{ tr(`Créer un compte vendeur`, `Create a seller account`) }}</a>
     <a href="/login?admin=1" class="maintenance-admin-btn-mobile"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>{{ tr(`Connexion admin`, `Admin login`) }}</a>
     <footer class="maintenance-footer"><span>© {{ new Date().getFullYear() }} GSA Marketplace</span><span class="footer-center"><i></i> {{ tr(`Amélioration de la plateforme`, `Platform improvements`) }}</span><span>{{ tr(`À très vite`, `See you soon`) }} <b>↗</b></span></footer>
   </div>
@@ -71,6 +75,16 @@ const { data: me } = await useFetch<any>('/api/me', {
   immediate: maintenance.value.enabled,
 })
 const isAdminSession = computed(() => authUser.value?.role === 'admin' || me.value?.user?.role === 'admin')
+// Pendant la maintenance, les vendeurs gardent leur porte : connexion et inscription vendeur, leur espace, les documents légaux
+const isSellerSession = computed(() => (authUser.value?.role || me.value?.user?.role) === 'seller')
+const LEGAL_PATHS = ['/cgu', '/cgv', '/confidentialite', '/cookies', '/retractation', '/mentions-legales', '/fondations', '/contrat-vendeur']
+const sellerOpenRoute = computed(() => {
+  const p = route.path
+  if ((p === '/login' || p === '/register') && route.query.seller === '1') return true
+  if (LEGAL_PATHS.includes(p)) return true
+  if (isSellerSession.value && (p.startsWith('/seller/') || p === '/profile')) return true
+  return false
+})
 watch(() => route.fullPath, refresh)
 onMounted(() => {
   const timer = window.setInterval(refresh, 30000)
