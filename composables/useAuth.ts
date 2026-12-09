@@ -23,14 +23,21 @@ export const useAuth = () => {
 
   async function doCheck() {
     try {
-      const res = await $fetch(api + '/api/me', {
-        credentials: 'include'
+      const res: any = await $fetch(api + '/api/me', {
+        credentials: 'include',
+        timeout: 20000,
       })
       // res = { authenticated, user, cart } - ne PAS affecter l'objet entier
       // (res.user null => user.value = null, pas l'objet {authenticated:false})
       user.value = res?.user || null
-    } catch { user.value = null }
-    finally { loading.value = false; checked.value = true }
+      checked.value = true
+    } catch (e: any) {
+      // Serveur lent ou en panne passagère : on garde la session déjà connue (sinon on était « déconnecté »
+      // à chaque ralentissement). Seul un refus clair du serveur (401/403) ferme la session.
+      const code = Number(e?.statusCode || e?.response?.status || 0)
+      if (code === 401 || code === 403) { user.value = null; checked.value = true }
+      // sinon : checked reste faux, la vérification sera retentée à la prochaine navigation
+    } finally { loading.value = false }
   }
 
   async function login(email: string, password: string) {
@@ -65,5 +72,5 @@ export const useAuth = () => {
     window.location.href = '/'
   }
 
-  return { user, loading, checkAuth, login, register, logout }
+  return { user, loading, checked, checkAuth, login, register, logout }
 }

@@ -1006,7 +1006,7 @@
 definePageMeta({ layout: 'auth' })
 useSeoMeta({ title: 'Administration - GSA Store', robots: 'noindex, nofollow' })
 useHead({ link: [{ rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap' }] })
-const { user, logout, checkAuth } = useAuth()
+const { user, logout, checkAuth, checked: authChecked } = useAuth()
 const config = useRuntimeConfig()
 const api = config.public.apiOrigin
 const { update: updateMaintenance, defaultMessage: defaultMaintenanceMessage } = useMaintenance()
@@ -1067,7 +1067,8 @@ async function saveTheme() {
 // (les données sont de toute façon protégées par l'API requireAdmin).
 if (process.client) {
   await checkAuth()
-  if (user.value?.role !== 'admin') navigateTo('/')
+  // Redirige seulement si le serveur a bien répondu : une lenteur passagère ne doit pas renvoyer vers l'accueil
+  if (authChecked.value && user.value?.role !== 'admin') navigateTo('/')
 }
 
 const activeTab = ref('products')
