@@ -629,7 +629,9 @@ onMounted(async () => {
 .stat-chip { display:flex;align-items:center;gap:5px;padding:5px 10px;border-radius:6px;background:var(--bg-surface);border:1px solid var(--border);font-size:.76rem;color:var(--text-secondary);font-weight:500; }
 .stat-chip svg { color:var(--primary); }
 
-.info-meta { display:flex;flex-wrap:wrap;gap:6px; }
+.info-meta { display:flex;flex-wrap:wrap;align-items:center;gap:6px; }
+/* Même hauteur et texte centré pour toutes les pastilles (plateforme avec icône, catégories, tags) */
+.info-meta > .platform-badge, .info-meta > .cat-pill, .info-meta > .tag-pill { display:inline-flex;align-items:center;box-sizing:border-box;height:28px;line-height:1;white-space:nowrap; }
 .platform-badge { display:flex;align-items:center;gap:5px;padding:4px 10px;border-radius:6px;background:rgba(47,125,246,0.06);border:1px solid rgba(47,125,246,0.12);font-size:.75rem;font-weight:600;color:var(--primary); }
 .tag-pill { padding:4px 10px;border-radius:6px;background:var(--bg-surface);border:1px solid var(--border);font-size:.75rem;font-weight:500;color:var(--text-secondary); }
 .cat-pill { padding:4px 10px;border-radius:6px;background:rgba(47,125,246,0.05);border:1px solid rgba(47,125,246,0.18);font-size:.75rem;font-weight:600;color:var(--primary);text-decoration:none;transition:background .15s ease; }

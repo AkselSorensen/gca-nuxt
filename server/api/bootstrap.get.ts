@@ -99,7 +99,7 @@ export default defineEventHandler(async (event) => {
           FROM products p
           WHERE p.is_hidden = FALSE AND p.discount_percent > 0
           ORDER BY p.discount_percent DESC, p.views DESC
-          LIMIT 6
+          LIMIT 48
         `
       ),
       query(

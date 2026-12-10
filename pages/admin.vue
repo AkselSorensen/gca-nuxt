@@ -296,6 +296,7 @@
               </tr>
             </tbody>
           </table>
+          <div v-else-if="categoryError" class="empty-tab">Impossible de charger les catégories : {{ categoryError }}. <button class="btn-ghost" @click="loadCategories">Réessayer</button></div>
           <div v-else class="empty-tab">Aucune catégorie. Cliquez sur « Créer une catégorie » pour commencer (ex. HUD, Mapping, Particles…).</div>
         </div>
       </div>
@@ -1187,18 +1188,27 @@ async function deleteTag(tg: any) {
 }
 // ─── Catégories ───────────────────────────────────────
 const categoryList = ref<any[]>([])
+// Recharge la liste à chaque ouverture de l'onglet (elle pouvait rester vide après un échec au chargement de la page)
+watch(() => activeTab.value, (t) => { if (t === 'categories') loadCategories() })
 const catForm = reactive({ name: '', slug: '', description: '' })
 const catEditingId = ref<number | null>(null)
 const catSaving = ref(false)
 const showCatModal = ref(false)
 
+const categoryError = ref('')
 async function loadCategories() {
+  categoryError.value = ''
   try {
-    const r = await $fetch(api + '/api/admin/categories', { credentials: 'include' })
-    categoryList.value = r.categories || []
-    // Synchronise aussi le dropdown catégorie du formulaire produit (dynamique)
-    categories.value = r.categories || []
-  } catch { categoryList.value = [] }
+    const r: any = await $fetch(api + '/api/admin/categories', { credentials: 'include', timeout: 30000 })
+    categoryList.value = Array.isArray(r?.categories) ? r.categories : []
+  } catch (e: any) {
+    // Plus d'échec silencieux : la raison s'affiche dans l'onglet (avant, la liste restait simplement vide)
+    console.error('[admin] catégories :', e)
+    categoryError.value = e?.data?.statusMessage || e?.statusMessage || e?.message || 'erreur inconnue'
+    return
+  }
+  // Synchronise aussi le menu catégorie du formulaire produit (séparé : une erreur ici ne vide plus la liste)
+  try { categories.value = categoryList.value } catch { /* ignoré */ }
 }
 function resetCatForm() { catForm.name = ''; catForm.slug = ''; catForm.description = ''; catEditingId.value = null }
 function openCatModal() { resetCatForm(); showCatModal.value = true }

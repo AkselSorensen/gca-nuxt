@@ -25,6 +25,7 @@
           <div class="sidebar-header">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="12" y1="18" x2="20" y2="18"/></svg>
             {{ tr(`Filtres`, `Filters`) }}
+            <button class="btn-reset-mini" @click="clearFilters">{{ t('catalogue.reset') }}</button>
             <button class="sidebar-close" @click="sidebarOpen = false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
           </div>
 
@@ -107,9 +108,8 @@
               </div>
             </article>
           </div>
-          <div v-if="filteredProducts.length > visibleCount" class="load-more-wrap">
-            <button class="load-more" @click="visibleCount += PAGE_SIZE">{{ tr('Afficher plus', 'Show more') }} ({{ filteredProducts.length - visibleCount }})</button>
-          </div>
+          <!-- Repère invisible : quand il approche de l'écran, on affiche les produits suivants -->
+          <div v-if="filteredProducts.length > visibleCount" ref="moreRef" class="load-sentinel" aria-hidden="true"></div>
         </main>
       </div>
     </div>
@@ -338,23 +338,48 @@ const filteredProducts = computed(() => {
 const PAGE_SIZE = 24
 const visibleCount = ref(PAGE_SIZE)
 const visibleProducts = computed(() => filteredProducts.value.slice(0, visibleCount.value))
+// Chargement au fil du défilement : 24 produits de plus dès que le bas de la liste approche
+const moreRef = ref<HTMLElement | null>(null)
+let moreObserver: IntersectionObserver | null = null
+function watchMore() {
+  moreObserver?.disconnect()
+  if (!moreRef.value || typeof IntersectionObserver === 'undefined') return
+  moreObserver = new IntersectionObserver((entries) => {
+    if (entries.some((e) => e.isIntersecting) && visibleCount.value < filteredProducts.value.length) {
+      visibleCount.value += PAGE_SIZE
+      // Ré-observe : si le repère est encore proche après l'ajout (grand écran), on continue d'en charger
+      nextTick(watchMore)
+    }
+  }, { rootMargin: '800px 0px' })
+  moreObserver.observe(moreRef.value)
+}
+watch(moreRef, () => nextTick(watchMore))
+onBeforeUnmount(() => moreObserver?.disconnect())
 watch(() => [filters.search, filters.category, filters.sort, filters.priceMax, filters.onSale, filters.platforms.length, filters.trending, filters.minRating], () => { visibleCount.value = PAGE_SIZE })
 
-onMounted(async () => {
-  // Read query params
-  const route = useRoute()
-  const qSort = route.query.sort as string
+// Paramètres d'adresse (liens « Tout voir » de l'accueil) : appliqués à l'arrivée ET si l'adresse change
+// sans recharger la page (sinon un lien interne vers ?sort=discount pouvait rester sans effet)
+const pageRoute = useRoute()
+function applyQuery() {
+  const qSort = pageRoute.query.sort as string
   if (qSort === 'trending') {
     // « Tout voir » des tendances : coche le filtre Tendance (même liste que l'accueil)
     filters.trending = true
     filters.sort = 'popular'
+  } else if (qSort === 'discount') {
+    // « Tout voir » des promotions : seulement les produits en réduction, les plus fortes d'abord
+    filters.onSale = true
+    filters.sort = 'discount'
   } else if (qSort && sortOptions.some(o => o.value === qSort)) {
     filters.sort = qSort
   }
-  const qCat = route.query.c as string
-  if (qCat) {
-    filters.category = qCat
-  }
+  const qCat = pageRoute.query.c as string
+  if (qCat) filters.category = qCat
+}
+watch(() => pageRoute.fullPath, () => { if (pageRoute.path === '/catalogue') applyQuery() })
+
+onMounted(async () => {
+  applyQuery()
 
   const { load, pageEntrance } = await import('~/composables/useAnimation')
   const { gsap } = await load()
@@ -397,7 +422,10 @@ onMounted(async () => {
 @media(max-width:900px){ .mp-layout{grid-template-columns:1fr} }
 
 /* Sidebar */
-.mp-sidebar { display:grid;gap:4px;position:sticky;top:80px; }
+.mp-sidebar { display:grid;gap:4px;position:sticky;top:80px;max-height:calc(100vh - 96px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin; }
+.btn-reset-mini { margin-left:auto;padding:5px 10px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--text-secondary);font-size:.72rem;font-weight:600;cursor:pointer;font-family:inherit; }
+.btn-reset-mini:hover { border-color:var(--border-hover);color:var(--text); }
+.load-sentinel { height:1px; }
 .sidebar-header { display:flex;align-items:center;gap:8px;padding:14px 16px;background:var(--bg-card);border:1px solid var(--border);border-radius:10px;font-size:.82rem;font-weight:700;color:var(--text);margin-bottom:2px; }
 .sidebar-close { margin-left:auto;width:28px;height:28px;border-radius:6px;border:none;background:rgba(255,255,255,0.04);color:var(--text-muted);cursor:pointer;display:none;place-items:center; }
 
