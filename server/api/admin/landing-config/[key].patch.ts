@@ -3,12 +3,15 @@ import { defineEventHandler, readBody, getRouterParam, createError } from 'h3'
 import { requireAdmin } from '../../../utils/auth'
 import { query } from '../../../services/db'
 import { purgeRouteCache } from '../../../utils/cache'
+import { landingMetadataToR2 } from '../../../utils/landingAssets'
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const sectionKey = String(getRouterParam(event, 'key'))
   const body = await readBody(event)
-  const { isActive, title, description, metadata } = body
+  const { isActive, title, description } = body
+  // Les nouveaux logos (base64 envoyés par l'admin) partent sur R2 : la base ne garde qu'une adresse courte
+  const metadata = body.metadata && typeof body.metadata === 'object' ? (await landingMetadataToR2(sectionKey, body.metadata)).metadata : body.metadata
 
   try {
     const updates: string[] = []
