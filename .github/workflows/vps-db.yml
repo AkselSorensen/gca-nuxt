@@ -13,6 +13,7 @@ on:
           - status        # état du serveur et de la sauvegarde (lecture seule)
           - diag          # charge du processeur et journaux du site (lecture seule)
           - perf          # mesures de chargement réelles des visiteurs (lecture seule)
+          - dbstats       # tailles des tables, images en base64, trafic base -> site (lecture seule)
           - cpu           # temps de processeur pris par l'hébergeur (steal) et plus gros consommateurs (lecture seule)
           - setup         # crée POSTGRES_PASSWORD dans .env et démarre la base locale
           - migrate       # copie Supabase -> VPS et affiche les nombres de lignes (n'arrête rien)
@@ -57,6 +58,23 @@ jobs:
                 for i in 1 2 3; do docker stats --no-stream --format '{{.Name}} cpu={{.CPUPerc}} mem={{.MemUsage}}'; sleep 3; done
                 docker compose exec -T app sh -c 'top -b -n 1 | head -15' || true
                 docker compose logs --tail 60 app
+                ;;
+              dbstats)
+                Q() { docker compose exec -T db psql -U gsa -d gsa -P pager=off -c "$1"; }
+                echo "== Tables (taille, lectures séquentielles, lignes lues)"
+                Q "SELECT relname AS table, pg_size_pretty(pg_total_relation_size(relid)) AS taille, seq_scan, seq_tup_read, idx_scan, n_live_tup AS lignes FROM pg_stat_user_tables ORDER BY pg_total_relation_size(relid) DESC LIMIT 12"
+                echo "== Images produits stockées en base64 dans la base"
+                Q "SELECT count(*) AS total, count(*) FILTER (WHERE url LIKE 'data:%') AS url_base64, count(*) FILTER (WHERE thumbnail_url LIKE 'data:%') AS miniature_base64, pg_size_pretty(coalesce(sum(length(url)),0)::bigint) AS poids_url, pg_size_pretty(coalesce(sum(length(thumbnail_url)),0)::bigint) AS poids_miniatures FROM product_media"
+                echo "== Configuration de l'accueil"
+                Q "SELECT section_key, pg_size_pretty(length(metadata::text)::bigint) AS poids FROM admin_landing_config"
+                echo "== Avatars et autres champs lourds des utilisateurs"
+                Q "SELECT count(*) AS utilisateurs, count(*) FILTER (WHERE avatar_url LIKE 'data:%') AS avatars_base64, pg_size_pretty(coalesce(sum(length(avatar_url)),0)::bigint) AS poids_avatars FROM users"
+                echo "== Sessions"
+                Q "SELECT count(*) AS sessions, pg_size_pretty(pg_total_relation_size('user_sessions')) AS taille FROM user_sessions"
+                echo "== Trafic réseau des conteneurs (2 relevés à 60 s d'écart)"
+                docker stats --no-stream --format '{{.Name}} net={{.NetIO}} cpu={{.CPUPerc}}'
+                sleep 60
+                docker stats --no-stream --format '{{.Name}} net={{.NetIO}} cpu={{.CPUPerc}}'
                 ;;
               cpu)
                 echo "== vmstat (colonne st = steal : temps de CPU pris par l'hébergeur), 12 mesures d'1 s"

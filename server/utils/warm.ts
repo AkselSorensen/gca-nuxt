@@ -18,7 +18,8 @@ export async function warmMedia(): Promise<void> {
       try { await fetch(url, { signal: AbortSignal.timeout(15000) }).then((r) => r.arrayBuffer()) } catch { /* ignoré */ }
     }
   }
-  await Promise.all([worker(), worker(), worker()])
+  // Un seul à la fois : on étale le travail au lieu de saturer le processeur juste après un démarrage
+  await worker()
   console.log(`[warm] ${rows.length} image(s) chargées en mémoire`)
 }
 

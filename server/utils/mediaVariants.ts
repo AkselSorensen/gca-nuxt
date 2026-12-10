@@ -35,10 +35,15 @@ export async function ensureVariants(storagePath: string): Promise<number> {
 // Parcourt toutes les images produits, une par une (faible charge CPU pour le petit VPS).
 export async function warmAllVariants(): Promise<void> {
   if (!r2Client) return
-  const rows = (await query(`SELECT storage_path FROM product_media WHERE storage_path IS NOT NULL AND media_type = 'image' ORDER BY id DESC`)).rows
+  // Seulement les images ajoutées depuis la dernière vérification (avant : toutes, à chaque démarrage)
+  const last = Number((await query("SELECT value FROM settings WHERE key = 'media_variants_checked_id'")).rows[0]?.value || 0)
+  const rows = (await query(`SELECT id, storage_path FROM product_media WHERE storage_path IS NOT NULL AND media_type = 'image' AND id > $1 ORDER BY id ASC`, [last])).rows
+  if (!rows.length) return
   let made = 0
+  let maxOk = last
   for (const r of rows) {
-    try { made += await ensureVariants(String(r.storage_path)) } catch (e: any) { console.warn('[miniatures] ignoré :', e?.message || e) }
+    try { made += await ensureVariants(String(r.storage_path)); maxOk = Math.max(maxOk, Number(r.id)) } catch (e: any) { console.warn('[miniatures] ignoré :', e?.message || e); break }
   }
+  if (maxOk > last) await query(`INSERT INTO settings (key, value) VALUES ('media_variants_checked_id', $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [String(maxOk)])
   console.log(`[miniatures] ${rows.length} image(s) vérifiée(s), ${made} miniature(s) créée(s)`)
 }

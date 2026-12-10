@@ -1,9 +1,13 @@
 import { defineEventHandler } from 'h3'
 import { query } from '../services/db'
+import { memo } from '../utils/memo'
 
 const DEFAULT_MESSAGE = 'Le site est temporairement indisponible afin d’effectuer quelques améliorations. Merci de votre patience.'
 
-export default defineEventHandler(async () => {
+// Lu par chaque onglet ouvert toutes les 30 s et à chaque changement de page : 5 s de mémoire suffisent
+export default defineEventHandler(() => memo('maintenance-status', 5_000, loadStatus))
+
+async function loadStatus() {
   try {
     const result = await query("SELECT key, value FROM settings WHERE key IN ('maintenance_mode', 'maintenance_message', 'theme_noel', 'launch_at', 'launch_from')")
     const values = Object.fromEntries(result.rows.map((row: { key: string; value: string }) => [row.key, row.value]))
@@ -31,4 +35,4 @@ export default defineEventHandler(async () => {
     console.error('Maintenance status error:', error)
     return { maintenanceMode: false, launchAt: '', launchFrom: '', maintenanceMessage: DEFAULT_MESSAGE, themeNoel: 'auto' }
   }
-})
+}

@@ -4,10 +4,12 @@
 import { useStorage } from '#imports'
 import { clearMemo } from './memo'
 import { clearPageCache } from './pageCache'
+import { clearLandingImages } from './landingImages'
 
 export async function purgeRouteCache(): Promise<number> {
   clearMemo()
   clearPageCache()
+  clearLandingImages()
   try {
     const storage = useStorage('cache')
     const keys = await storage.getKeys('nitro:routes')

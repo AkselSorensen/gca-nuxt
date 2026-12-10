@@ -5,6 +5,7 @@ import { defineEventHandler, createError, setResponseHeader, getQuery } from 'h3
 import { query } from '../services/db'
 import { getSessionLocale } from '../utils/auth'
 import { memo } from '../utils/memo'
+import { extForMime } from '../utils/landingImages'
 import { enFields } from '../services/productI18n'
 
 const DISCORD_INVITE = 'https://discord.gg/KDsEzGRnKs'
@@ -206,7 +207,7 @@ export default defineEventHandler(async (event) => {
           ...row.metadata,
           items: items.map((it: any, i: number) => (
             typeof it?.image === 'string' && it.image.startsWith('data:')
-              ? { ...it, image: `/api/landing-image/${encodeURIComponent(row.section_key)}/${i}?v=${it.image.length}` }
+              ? { ...it, image: `/api/landing-image/${encodeURIComponent(row.section_key)}/${i}.${extForMime((it.image.match(/^data:([^;,]+)/) || [])[1] || '')}?v=${it.image.length}` }
               : it
           )),
         },
