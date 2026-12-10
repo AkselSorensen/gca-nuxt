@@ -1,0 +1,60 @@
+name: Test de charge
+
+# À lancer à la main (Actions → « Test de charge » → Run workflow), jamais automatiquement.
+# Simule des visiteurs anonymes depuis GitHub, et relève en même temps le processeur du VPS.
+on:
+  workflow_dispatch:
+    inputs:
+      users:
+        description: "Visiteurs simultanés au pic (la moitié pendant le palier « régulier »)"
+        required: true
+        default: "100"
+      hold:
+        description: "Durée de chaque palier (ex. 2m)"
+        required: true
+        default: "2m"
+
+concurrency:
+  group: loadtest
+  cancel-in-progress: false
+
+jobs:
+  charge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Visiteurs simulés (k6)
+        run: |
+          docker run --rm -i -v "$PWD/loadtest:/scripts" \
+            -e USERS="${{ inputs.users }}" -e HOLD="${{ inputs.hold }}" \
+            grafana/k6:latest run --summary-export=/scripts/summary.json /scripts/browse.js | tee k6.txt || true
+      - name: Résumé
+        if: always()
+        run: |
+          echo '## Test de charge - ${{ inputs.users }} visiteurs au pic, paliers de ${{ inputs.hold }}' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          sed -n '/THRESHOLDS/,$p;/checks\.*:/p;/http_req_duration/p;/http_req_failed/p;/page_html/p;/api_json/p;/image/p;/page_cache_hit/p;/iterations/p;/vus_max/p' k6.txt | head -80 >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+  serveur:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Processeur et site pendant le test (relevé toutes les 10 s)
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.OVH_HOST }}
+          username: gsa
+          key: ${{ secrets.OVH_SSH_KEY }}
+          command_timeout: 30m
+          script: |
+            cd /opt/gsa
+            echo "== vmstat toutes les 10 s pendant ~9 min (us sy id wa st)"
+            vmstat 10 54
+            echo "== Pression CPU"
+            cat /proc/pressure/cpu
+            echo "== Conteneurs"
+            docker stats --no-stream --format '{{.Name}} cpu={{.CPUPerc}} mem={{.MemUsage}} net={{.NetIO}}'
+            echo "== Requêtes lentes pendant le test"
+            docker compose logs --since 12m app | grep '\[lent\]' | tail -40 || true
