@@ -1,5 +1,5 @@
 <template>
-  <div v-if="visible" ref="overlayRef" class="modal-overlay" @click.self="cancel">
+  <div v-if="visible" ref="overlayRef" class="modal-overlay">
     <div ref="cardRef" class="modal-card">
       <div class="modal-header">
         <h3>{{ title }}</h3>

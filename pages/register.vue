@@ -67,7 +67,7 @@
 
     <!-- Terms Modal -->
     <Teleport to="body">
-      <div v-if="showTerms" class="modal-overlay" @click.self="showTerms = false">
+      <div v-if="showTerms" class="modal-overlay">
         <div class="modal-card anim-scale" @click.stop>
           <div class="modal-header">
             <h2>{{ accountType === 'seller' ? tr('Contrat vendeur', 'Seller contract') : tr('Conditions générales', 'General terms') }}</h2>

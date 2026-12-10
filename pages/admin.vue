@@ -686,7 +686,7 @@
   <!-- Fiche utilisateur : achats + gestion du compte -->
   <Teleport to="body">
     <Transition name="drop">
-      <div v-if="userModal" class="modal-overlay" @click.self="userModal = null">
+      <div v-if="userModal" class="modal-overlay">
         <div class="seller-detail-modal user-modal" role="dialog" aria-label="Fiche utilisateur">
           <div class="seller-detail-head">
             <div class="seller-detail-avatar">
@@ -800,7 +800,7 @@
   </Teleport>
 
   <!-- Name prompt for featured -->
-  <div v-if="featPrompt.show" ref="featOverlay" class="modal-overlay" @click.self="cancelFeat">
+  <div v-if="featPrompt.show" ref="featOverlay" class="modal-overlay">
     <div ref="featCard" class="prompt-card">
       <div class="modal-header"><h3>Ajouter</h3></div>
       <div class="modal-body">

@@ -157,6 +157,8 @@ const categoryFallback = { icon: '<svg width="22" height="22" viewBox="0 0 24 24
 const categories = computed(() => {
   return (state.value.categories || [])
     .filter((c: any) => c.slug !== '3d-import') // retirée de la home (décision user)
+    // Catégories vides : pas affichées sur l'accueil
+    .filter((c: any) => Number(c.productCount ?? c.product_count ?? c._count?.products ?? 0) > 0)
     .slice(0, 6) // 6 catégories max affichées en home
     .map((c: any) => ({
     slug: c.slug,

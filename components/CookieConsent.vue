@@ -1,7 +1,7 @@
 <template>
   <Teleport to="body">
     <Transition name="drop">
-      <div v-if="visible" class="cookie-overlay" @click.self="dismiss">
+      <div v-if="visible" class="cookie-overlay">
         <div class="cookie-card anim-scale">
           <!-- Vue principale -->
           <template v-if="!showDetails">
