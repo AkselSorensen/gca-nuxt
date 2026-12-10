@@ -52,7 +52,8 @@
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                   </a>
                   <button class="btn-action" title="Modifier" @click="editProduct(p)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
-                  <button class="btn-action danger" title="Supprimer" @click="deleteProduct(p.id)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+                  <button class="btn-action danger" v-if="!p.is_hidden" title="Retirer du catalogue (masquer)" @click="deleteProduct(p.id)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+                  <button v-else class="btn-action danger btn-forever" title="Supprimer définitivement" aria-label="Supprimer définitivement" @click="deleteProductForever(p)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="14" y2="15"/><line x1="14" y1="11" x2="10" y2="15"/></svg></button>
                 </td>
               </tr>
             </tbody>
@@ -1678,6 +1679,24 @@ async function deleteProduct(id: number) {
   }
 }
 
+// Suppression DÉFINITIVE d'un article masqué (refusée par le serveur s'il a déjà été acheté)
+async function deleteProductForever(p: any) {
+  const ok = await confirmRef.value?.ask({
+    title: 'Supprimer définitivement',
+    message: `« ${p.title} » sera effacé pour de bon : fiche, images, fichiers et avis. Cette action est irréversible. Un article déjà acheté ne peut pas être supprimé (il reste masqué pour ses acheteurs).`,
+    confirmText: 'Supprimer définitivement',
+    danger: true,
+  })
+  if (!ok) return
+  try {
+    const res: any = await $fetch(api + '/api/admin/products/' + p.id + '/permanent', { credentials: 'include', method: 'DELETE' })
+    loadProducts()
+    toastRef.value?.show('success', `Article supprimé définitivement (${res?.removedFiles || 0} fichier(s) effacé(s))`)
+  } catch (e: any) {
+    toastRef.value?.show('error', e?.data?.statusMessage || e?.data?.message || 'Suppression impossible', 6000)
+  }
+}
+
 // ─── Users ─────────────────────────────────────────────
 const users = ref<any[]>([])
 const userRoleFilter = ref('all')
@@ -2569,4 +2588,6 @@ onMounted(() => { loadProducts(); loadUsers(); loadFormData(); loadFeaturedData(
 .launch-presets button { padding:7px 12px;border-radius:999px;border:1px solid var(--border-hover);background:transparent;color:var(--text);font-size:.8rem;font-weight:600;cursor:pointer; }
 .launch-presets button:hover { background:var(--bg-elevated); }
 .launch-fields small { color:var(--text-secondary);font-size:.8rem;line-height:1.5; }
+.btn-action.btn-forever { background:rgba(248,113,113,.12);border-color:rgba(248,113,113,.45); }
+.btn-action.btn-forever:hover { background:rgba(248,113,113,.22); }
 </style>
