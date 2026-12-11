@@ -14,6 +14,8 @@ on:
           - diag          # charge du processeur et journaux du site (lecture seule)
           - perf          # mesures de chargement réelles des visiteurs (lecture seule)
           - landingstats  # détail de la configuration de l'accueil (lecture seule)
+          - migprep       # migration : crée une clé de transfert sur l'ancien VPS et affiche les clés PUBLIQUES
+          - migsync       # migration : copie le dossier du site (.env compris) et la base vers le nouveau serveur
           - inventory     # inventaire du serveur pour la migration (lecture seule, sans afficher de secret)
           - dbstats       # tailles des tables, images en base64, trafic base -> site (lecture seule)
           - cpu           # temps de processeur pris par l'hébergeur (steal) et plus gros consommateurs (lecture seule)
@@ -60,6 +62,21 @@ jobs:
                 for i in 1 2 3; do docker stats --no-stream --format '{{.Name}} cpu={{.CPUPerc}} mem={{.MemUsage}}'; sleep 3; done
                 docker compose exec -T app sh -c 'top -b -n 1 | head -15' || true
                 docker compose logs --tail 60 app
+                ;;
+              migprep)
+                [ -f ~/.ssh/mig_key ] || ssh-keygen -t ed25519 -N '' -C "migration-gsa" -f ~/.ssh/mig_key >/dev/null
+                echo "== CLE_TRANSFERT (publique)"; cat ~/.ssh/mig_key.pub
+                echo "== CLES_AUTORISEES (publiques)"; cat ~/.ssh/authorized_keys
+                ;;
+              migsync)
+                NEW=57.130.78.248
+                SSH="ssh -i $HOME/.ssh/mig_key -o StrictHostKeyChecking=accept-new gsa@$NEW"
+                $SSH 'echo connexion-ok'
+                echo "== Dossier du site (avec .env et .git), sans le cache de build"
+                tar -C /opt/gsa --exclude=node_modules --exclude=.output --exclude=.nuxt -cf - . | $SSH 'mkdir -p /opt/gsa && tar -C /opt/gsa -xf -'
+                echo "== Base de données (pg_dump)"
+                docker compose exec -T db pg_dump -U gsa -d gsa -Fc | $SSH 'cat > /home/gsa/gsa.dump'
+                $SSH 'ls -la /home/gsa/gsa.dump; ls /opt/gsa | head -5'
                 ;;
               inventory)
                 echo "== Système"; cat /etc/os-release | head -2; uname -r; nproc; free -m | head -2; df -h / | tail -1
