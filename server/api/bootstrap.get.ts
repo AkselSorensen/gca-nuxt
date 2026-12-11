@@ -60,7 +60,7 @@ export default defineEventHandler(async (event) => {
           FROM products p
           WHERE p.is_hidden = FALSE AND (p.is_trending = TRUE OR EXISTS (SELECT 1 FROM unnest(p.tags) AS t WHERE LOWER(t) = 'tendance'))
           ORDER BY p.popularity_score DESC, p.views DESC
-          LIMIT 8
+          LIMIT 48
         `
       ),
       query(

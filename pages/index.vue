@@ -168,7 +168,8 @@ const categories = computed(() => {
   }))
 })
 
-const featured = computed(() => (state.value.trending || []).slice(0, 8))
+// Toutes les tendances (le carrousel ajoute ses pages selon leur nombre)
+const featured = computed(() => state.value.trending || [])
 // Toutes les promotions (le carrousel ajoute ses pages selon leur nombre)
 const discounts = computed(() => state.value.discounts || [])
 const loading = computed(() => !bootstrap.value)
