@@ -9,8 +9,18 @@ const BASE = __ENV.BASE_URL || 'https://gsa-store.fr'
 const USERS = Number(__ENV.USERS || 100)
 const HOLD = __ENV.HOLD || '2m'
 const HALF = Math.max(1, Math.round(USERS / 2))
+const THINK = Number(__ENV.THINK || 1) // 1 = rythme humain ; 0.3 = visiteurs 3x plus pressés (test de limite)
+const BREAKPOINT = __ENV.MODE === 'breakpoint'
 
-export const options = {
+export const options = BREAKPOINT ? {
+  // Test de limite : montée continue jusqu'à USERS visiteurs ; s'arrête dès que le site décroche (erreurs ou lenteur)
+  scenarios: { limite: { executor: 'ramping-vus', startVUs: 0, stages: [{ duration: '8m', target: USERS }], gracefulRampDown: '10s' } },
+  thresholds: {
+    http_req_failed: [{ threshold: 'rate<0.05', abortOnFail: true, delayAbortEval: '30s' }],
+    page_html: [{ threshold: 'p(95)<5000', abortOnFail: true, delayAbortEval: '30s' }],
+  },
+  summaryTrendStats: ['avg', 'med', 'p(90)', 'p(95)', 'max'],
+} : {
   scenarios: {
     visiteurs: {
       executor: 'ramping-vus',
@@ -67,7 +77,7 @@ function img(id, w) {
   imgTime.add(r.timings.duration)
   check(r, { 'image 200': (x) => x.status === 200 })
 }
-const pause = (a, b) => sleep(a + Math.random() * (b - a))
+const pause = (a, b) => sleep((a + Math.random() * (b - a)) * THINK)
 
 export default function (data) {
   const pick = () => data.items[Math.floor(Math.random() * data.items.length)]

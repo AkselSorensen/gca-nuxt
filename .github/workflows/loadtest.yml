@@ -9,6 +9,14 @@ on:
         description: "Visiteurs simultanés au pic (la moitié pendant le palier « régulier »)"
         required: true
         default: "100"
+      mode:
+        description: "palier (normal) ou breakpoint (monte jusqu'à la limite du site)"
+        required: true
+        default: "palier"
+      think:
+        description: "Vitesse des visiteurs : 1 = normal, 0.3 = 3 fois plus pressés"
+        required: true
+        default: "1"
       hold:
         description: "Durée de chaque palier (ex. 2m)"
         required: true
@@ -27,7 +35,7 @@ jobs:
       - name: Visiteurs simulés (k6)
         run: |
           docker run --rm -i -v "$PWD/loadtest:/scripts" \
-            -e USERS="${{ inputs.users }}" -e HOLD="${{ inputs.hold }}" \
+            -e USERS="${{ inputs.users }}" -e HOLD="${{ inputs.hold }}" -e THINK="${{ inputs.think }}" -e MODE="${{ inputs.mode }}" \
             grafana/k6:latest run --summary-export=/scripts/summary.json /scripts/browse.js | tee k6.txt || true
       - name: Résumé
         if: always()
@@ -51,7 +59,7 @@ jobs:
           script: |
             cd /opt/gsa
             echo "== vmstat toutes les 10 s pendant ~9 min (us sy id wa st)"
-            vmstat 10 54
+            vmstat 10 60
             echo "== Pression CPU"
             cat /proc/pressure/cpu
             echo "== Conteneurs"
