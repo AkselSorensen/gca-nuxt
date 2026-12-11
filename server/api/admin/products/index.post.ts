@@ -6,6 +6,7 @@ import { query } from '../../../services/db'
 import { uploadImageToR2 } from '../../../services/r2'
 import { slugify } from '../../../services/users'
 import { purgeRouteCache } from '../../../utils/cache'
+import { retranslateIfExists } from '../../../services/productI18n'
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
@@ -143,6 +144,7 @@ export default defineEventHandler(async (event) => {
     }
 
     await purgeRouteCache()
+    retranslateIfExists(inserted.rows[0].id)
     return inserted.rows[0]
   } catch (error: any) {
     if (error?.statusCode) throw error

@@ -4,6 +4,7 @@ import { requireAdmin } from '../../../utils/auth'
 import { query } from '../../../services/db'
 import { uploadImageToR2 } from '../../../services/r2'
 import { purgeRouteCache } from '../../../utils/cache'
+import { retranslateIfExists } from '../../../services/productI18n'
 import { sanitizeHtml } from '../../../../utils/sanitizeHtml'
 
 export default defineEventHandler(async (event) => {
@@ -136,6 +137,7 @@ export default defineEventHandler(async (event) => {
     }
 
     await purgeRouteCache()
+    retranslateIfExists(productId)
     return { ok: true, product: result.rows[0] }
   } catch (error: any) {
     if (error?.statusCode) throw error

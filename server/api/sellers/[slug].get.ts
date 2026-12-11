@@ -98,7 +98,7 @@ async function loadSeller(slug: string) {
       tags: row.tags || [],
       categoryName: row.category_name,
       // Image en base64 → servie par /api/media/:id (redimensionnée et mise en cache)
-      thumbnail: row.thumbnail && String(row.thumbnail).startsWith('data:') && row.media_id ? `/api/media/${row.media_id}` : (row.thumbnail || ''),
+      thumbnail: row.media_id ? `/api/media/${row.media_id}` : (row.thumbnail || ''),
       sellerName: seller.display_name,
     })),
   }

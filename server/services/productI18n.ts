@@ -82,6 +82,14 @@ export async function translateProduct(id: number, force = false): Promise<'ok' 
   return 'ok'
 }
 
+// Après une modification admin : si l'article avait déjà une traduction, on la refait (sinon l'ancien texte anglais restait affiché)
+export function retranslateIfExists(id: number) {
+  if (!deeplEnabled() || !productEn(id)) return
+  translateProduct(id)
+    .then(async (s) => { if (s === 'ok') { const { purgeRouteCache } = await import('../utils/cache'); await purgeRouteCache() } })
+    .catch((e) => console.error('[deepl] mise à jour de la traduction impossible :', e?.message || e))
+}
+
 // En arrière-plan après un enregistrement admin : ne bloque jamais la réponse, n'échoue jamais bruyamment
 export function translateProductLater(id: number) {
   if (!deeplEnabled()) return

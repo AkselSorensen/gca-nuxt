@@ -404,15 +404,14 @@ onBeforeUnmount(() => {
 
 /* Categories strip */
 .categories-strip {
-  display: flex;
-  flex-wrap: wrap; /* toutes les catégories visibles, pas de scroll caché */
-  gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); /* toutes les catégories visibles, réparties sur toute la largeur */
+  gap: 12px;
   padding: 4px 0 8px;
 }
 .categories-strip::-webkit-scrollbar { display: none; }
 
 .cat-card {
-  flex: 0 0 170px;
   position: relative;
   display: grid;
   gap: 12px;
@@ -594,4 +593,5 @@ onBeforeUnmount(() => {
 .collab-label { display:grid; gap:2px; }
 .collab-name { font-size:.9rem; font-weight:800; letter-spacing:-.01em; }
 .collab-role { font-size:.72rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:.05em; font-weight:600; }
+.prod-slide { content-visibility: visible; contain-intrinsic-size: none; height: auto; }
 </style>
