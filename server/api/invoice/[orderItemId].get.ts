@@ -119,13 +119,25 @@ function generatePdf(order: any): Promise<Buffer> {
     doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(10.5).text('TOTAL TTC', 0, rowY + 4, { align: 'right', width: W - 70 })
     doc.text(formatEuro(totalTTC), 0, rowY + 4, { align: 'right', width: W })
 
+    // Vue vendeur : commission de la plateforme et part nette reversée au vendeur
+    let extra = 0
+    if (order.seller_view) {
+      const sv = order.seller_view
+      doc.font('Helvetica').fontSize(9).fillColor(muted).text(`Commission GSA (${formatPercent(sv.percent)})`, 0, rowY + 32, { align: 'right', width: 440 })
+      doc.fillColor('#dc2626').text(`-${formatEuro(sv.fee)}`, 0, rowY + 32, { align: 'right', width: W })
+      doc.rect(48, rowY + 48, W, 24).fill('#16a34a')
+      doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(10.5).text('NET VENDEUR', 0, rowY + 56, { align: 'right', width: W - 70 })
+      doc.text(formatEuro(sv.net), 0, rowY + 56, { align: 'right', width: W })
+      extra = 52
+    }
+
     // Astérisque : mention TVA sous le total TTC
     doc.font('Helvetica').fontSize(7.5).fillColor(muted)
-      .text('* TVA non applicable, art. 293 B du CGI', 0, rowY + 26, { align: 'right', width: W })
+      .text('* TVA non applicable, art. 293 B du CGI', 0, rowY + 26 + extra, { align: 'right', width: W })
 
     doc.fillColor(muted).font('Helvetica').fontSize(7.5)
-    doc.text('Paiement sécurisé via Stripe.', 48, rowY + 40)
-    doc.text(`Commande n° ${order.order_id} · Transaction Stripe ${String(order.stripe_session_id || '').slice(0, 18)}`, 48, rowY + 52)
+    doc.text('Paiement sécurisé via Stripe.', 48, rowY + 40 + extra)
+    doc.text(`Commande n° ${order.order_id} · Transaction Stripe ${String(order.stripe_session_id || '').slice(0, 18)}`, 48, rowY + 52 + extra)
 
     const footerY = usableBottom - 4
     doc.moveTo(48, footerY - 8).lineTo(48 + W, footerY - 8).strokeColor(light).lineWidth(0.5).stroke()
@@ -169,6 +181,7 @@ export default defineEventHandler(async (event) => {
               'title', p.title,
               'quantity', oi.quantity,
               'price', oi.price,
+              'seller_id', oi.seller_id,
               'seller_name', s.display_name,
               'platform_fee_percent', oi.platform_fee_percent,
               'platform_fee_amount', oi.platform_fee_amount,
@@ -196,7 +209,23 @@ export default defineEventHandler(async (event) => {
       throw createError({ statusCode: 404, statusMessage: 'Commande introuvable' })
     }
 
-    const pdf = await generatePdf(result.rows[0])
+    // Vendeur (qui n'est pas l'acheteur) : la facture ne contient que SA part de la commande
+    const row = result.rows[0]
+    const isBuyer = Number(owner.rows[0].buyer_id) === Number(user.id)
+    if (user.role !== 'admin' && !isBuyer) {
+      const mine = (row.items || []).filter((i: any) => Number(i.seller_id) === Number(user.id))
+      const gross = mine.reduce((n: number, i: any) => n + Number(i.price) * Number(i.quantity), 0)
+      row.items = mine
+      row.subtotal_amount = gross
+      row.discount_amount = 0
+      row.total_amount = gross
+      row.seller_view = {
+        fee: mine.reduce((n: number, i: any) => n + Number(i.platform_fee_amount || 0), 0),
+        net: mine.reduce((n: number, i: any) => n + Number(i.seller_net_amount || 0), 0),
+        percent: mine[0]?.platform_fee_percent,
+      }
+    }
+    const pdf = await generatePdf(row)
     setResponseHeader(event, 'Content-Type', 'application/pdf')
     setResponseHeader(event, 'Content-Disposition', `attachment; filename="facture-${invoiceNumber(result.rows[0].order_id)}.pdf"`)
     return pdf
