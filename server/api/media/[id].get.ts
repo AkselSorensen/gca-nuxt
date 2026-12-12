@@ -98,7 +98,9 @@ export default defineEventHandler(async (event) => {
       buffer = Buffer.from(await obj.Body!.transformToByteArray())
       if (obj.ContentType && /^(image|video)\//.test(obj.ContentType)) mime = obj.ContentType
     } catch (error: any) {
-      console.error('[media] R2 fetch error:', error?.message)
+      console.error('[media] R2 fetch error:', error?.message || error?.name || error)
+      // Jamais de cache sur une erreur : Cloudflare gardait le « 404 » 3 minutes même après la réparation
+      setResponseHeader(event, 'Cache-Control', 'no-store')
       throw createError({ statusCode: 404, statusMessage: 'Media not found' })
     }
   } else if (/^https?:\/\//i.test(url)) {

@@ -142,6 +142,15 @@ export default defineEventHandler(async (event) => {
     const orderItemId = Number(getRouterParam(event, 'orderItemId'))
     if (!orderItemId) throw createError({ statusCode: 400, statusMessage: 'orderItemId invalide' })
 
+    // Accès : l'administrateur (tout), le vendeur de la commande (ses ventes) ou l'acheteur (ses achats)
+    const owner = await query(
+      `SELECT oi.seller_id, o.user_id AS buyer_id FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE oi.id = $1`,
+      [orderItemId]
+    )
+    if (!owner.rowCount) throw createError({ statusCode: 404, statusMessage: 'Commande introuvable' })
+    const allowed = user.role === 'admin' || Number(owner.rows[0].seller_id) === Number(user.id) || Number(owner.rows[0].buyer_id) === Number(user.id)
+    if (!allowed) throw createError({ statusCode: 403, statusMessage: "Vous n'avez pas accès à cette facture" })
+
     const result = await query(
       `
         SELECT
@@ -177,11 +186,10 @@ export default defineEventHandler(async (event) => {
           JOIN orders o2 ON o2.id = oi2.order_id
           WHERE oi2.id = $1
         )
-        AND o.user_id = $2
         GROUP BY o.id, u.display_name, u.email
         LIMIT 1
       `,
-      [orderItemId, user.id]
+      [orderItemId]
     )
 
     if (!result.rowCount) {

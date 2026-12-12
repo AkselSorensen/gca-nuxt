@@ -1,6 +1,6 @@
 // GET /api/products/:slug - détail + owned (réplique du monolithe Express)
 // Cache PRIVÉ 30s (jamais de cache CDN partagé : le flag owned est par utilisateur)
-import { defineEventHandler, getRouterParam, createError, setResponseHeader } from 'h3'
+import { defineEventHandler, getRouterParam, getQuery, createError, setResponseHeader } from 'h3'
 import { query } from '../../services/db'
 import { getProductPublic, productForUser } from '../../services/products'
 import { getSessionUser } from '../../utils/auth'
@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
   try {
     const slug = getRouterParam(event, 'slug') || ''
     // Session et produit chargés en parallèle
-    const [sessionUser, base] = await Promise.all([getSessionUser(event), getProductPublic(slug)])
+    const [sessionUser, base] = await Promise.all([getSessionUser(event), getProductPublic(slug, Boolean(getQuery(event)._t))])
     const product: any = base ? productForUser(base, sessionUser?.id || null) : null
 
     if (!product) {

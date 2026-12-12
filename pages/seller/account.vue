@@ -203,16 +203,26 @@
               </table>
             </div>
 
-            <!-- Transferts Stripe -->
-            <div class="rev-table-wrap" v-if="revenue.transfers?.length">
-              <h3>{{ tr(`Transferts Stripe`, `Stripe transfers`) }}</h3>
+            <!-- Paiements reçus sur le compte Stripe (mêmes chiffres que le tableau de bord Stripe) -->
+            <div class="rev-table-wrap" v-if="revenue.stripeMovements?.length || revenue.transfers?.length">
+              <h3>{{ tr(`Paiements Stripe`, `Stripe payments`) }}</h3>
               <table class="rev-table">
-                <thead><tr><th>Date</th><th>{{ tr(`Transfert`, `Transfer`) }}</th><th>{{ tr(`Montant`, `Amount`) }}</th><th>{{ tr(`Statut`, `Status`) }}</th></tr></thead>
-                <tbody>
+                <thead><tr><th>Date</th><th>{{ tr(`Brut`, `Gross`) }}</th><th>{{ tr(`Frais`, `Fees`) }}</th><th>Net</th><th>{{ tr(`Statut`, `Status`) }}</th></tr></thead>
+                <tbody v-if="revenue.stripeMovements?.length">
+                  <tr v-for="t in revenue.stripeMovements" :key="t.id + t.created">
+                    <td>{{ fmtDate(t.created) }}</td>
+                    <td>{{ fmtMoney(t.gross) }}</td>
+                    <td class="muted">-{{ fmtMoney(t.fee) }}</td>
+                    <td class="rev-net">{{ fmtMoney(t.net) }}</td>
+                    <td><span class="rev-status" :class="t.status">{{ t.status === 'available' ? tr('disponible', 'available') : t.status === 'pending' ? tr('en attente', 'pending') : t.status }}</span></td>
+                  </tr>
+                </tbody>
+                <tbody v-else>
                   <tr v-for="t in revenue.transfers" :key="t.id">
                     <td>{{ fmtDate(t.created) }}</td>
-                    <td class="rev-prod">{{ t.id }}</td>
                     <td>{{ fmtMoney(t.amount) }}</td>
+                    <td class="muted">-</td>
+                    <td class="rev-net">{{ fmtMoney(t.amount) }}</td>
                     <td><span class="rev-status" :class="t.status">{{ t.status }}</span></td>
                   </tr>
                 </tbody>

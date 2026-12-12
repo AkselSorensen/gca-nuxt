@@ -174,8 +174,10 @@ async function loadProductBySlug(slug: string) {
 }
 
 // Partie publique d'un produit, mémorisée 30 s (vidée à chaque modification admin)
-export function getProductPublic(slug: string) {
-  return memo('product:' + slug, 30_000, () => loadProductBySlug(slug))
+// Jamais servi périmé (avis, prix, textes) ; `fresh` : la page vient d'être modifiée (rechargement après un avis), on relit tout de suite
+export function getProductPublic(slug: string, fresh = false) {
+  if (fresh) return loadProductBySlug(slug)
+  return memo('product:' + slug, 30_000, () => loadProductBySlug(slug), 1)
 }
 
 // Copie du produit avec l'indicateur « mon avis » propre à l'utilisateur, sans exposer les identifiants

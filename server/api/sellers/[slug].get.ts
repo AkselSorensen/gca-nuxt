@@ -108,7 +108,7 @@ export default defineEventHandler(async (event) => {
   const slug = String(getRouterParam(event, 'slug') || '')
   if (!slug) throw createError({ statusCode: 400, statusMessage: 'Slug requis' })
   try {
-    const data = await memo('seller:' + slug, 60_000, () => loadSeller(slug))
+    const data = await memo('seller:' + slug, 60_000, () => loadSeller(slug), 1)
     if (!data) throw createError({ statusCode: 404, statusMessage: 'Seller not found' })
     return data
   } catch (error: any) {

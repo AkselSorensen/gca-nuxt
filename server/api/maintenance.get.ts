@@ -1,11 +1,16 @@
 import { defineEventHandler } from 'h3'
 import { query } from '../services/db'
-import { memo } from '../utils/memo'
+import { memo, clearMemo } from '../utils/memo'
 
 const DEFAULT_MESSAGE = 'Le site est temporairement indisponible afin d’effectuer quelques améliorations. Merci de votre patience.'
 
 // Lu par chaque onglet ouvert toutes les 30 s et à chaque changement de page : 5 s de mémoire suffisent
-export default defineEventHandler(() => memo('maintenance-status', 5_000, loadStatus))
+export default defineEventHandler(async () => {
+  // Jamais de valeur périmée (la maintenance doit s'arrêter pile à l'heure) ; si l'heure d'ouverture est passée, on relit tout de suite
+  const r: any = await memo('maintenance-status', 5_000, loadStatus, 1)
+  if (r?.launchAt && Date.parse(r.launchAt) <= Date.now()) { clearMemo(); return loadStatus() }
+  return r
+})
 
 async function loadStatus() {
   try {

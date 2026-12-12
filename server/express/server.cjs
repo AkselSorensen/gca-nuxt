@@ -4436,6 +4436,29 @@ app.get("/api/seller/revenue", requireAuth, async (req, res) => {
           })),
         ];
 
+        // Mouvements réels du compte vendeur : exactement ce qu'affiche son tableau de bord Stripe (brut, frais, net)
+        try {
+          const bts = await stripe.balanceTransactions.list({ limit: 100 }, { stripeAccount: accountId });
+          const pays = (bts.data || []).filter((t) => t.type === "payment" || t.type === "payment_refund" || t.type === "charge");
+          out.stripeMovements = pays.map((t) => ({
+            id: t.source || t.id,
+            gross: t.amount / 100,
+            fee: t.fee / 100,
+            net: t.net / 100,
+            currency: t.currency,
+            status: t.status,
+            created: t.created * 1000,
+          }));
+          out.stripeStats = {
+            salesTotal: pays.reduce((n, t) => n + t.amount, 0) / 100,
+            platformFees: pays.reduce((n, t) => n + t.fee, 0) / 100,
+            sellerNet: pays.reduce((n, t) => n + t.net, 0) / 100,
+            ordersCount: pays.filter((t) => t.amount > 0).length,
+          };
+        } catch (e) {
+          console.error("Seller Stripe balance transactions error:", e && e.message);
+        }
+
         out.payouts = (payouts.data || []).map((p) => ({
           id: p.id,
           amount: p.amount / 100,
@@ -4454,8 +4477,8 @@ app.get("/api/seller/revenue", requireAuth, async (req, res) => {
       `SELECT
         COALESCE(COUNT(DISTINCT o.id), 0) AS orders_count,
         COALESCE(SUM(oi.price * oi.quantity), 0) AS sales_total,
-        COALESCE(SUM(ROUND((oi.price * oi.quantity * u.commission_percent / 100)::numeric, 2)), 0) AS platform_fees,
-        COALESCE(SUM(ROUND((oi.price * oi.quantity * (1 - u.commission_percent::numeric / 100))::numeric, 2)), 0) AS seller_net
+        COALESCE(SUM(COALESCE(oi.platform_fee_amount, ROUND((oi.price * oi.quantity * u.commission_percent / 100)::numeric, 2))), 0) AS platform_fees,
+        COALESCE(SUM(COALESCE(oi.seller_net_amount, ROUND((oi.price * oi.quantity * (1 - u.commission_percent::numeric / 100))::numeric, 2))), 0) AS seller_net
       FROM order_items oi
       JOIN orders o ON o.id = oi.order_id
       JOIN users u ON u.id = oi.seller_id
@@ -4469,6 +4492,11 @@ app.get("/api/seller/revenue", requireAuth, async (req, res) => {
       ordersCount: parseInt(statsResult.rows[0].orders_count || 0),
     };
 
+    // Le tableau de bord Stripe du vendeur fait foi quand Stripe répond
+    if (out.stripeStats && out.stripeMovements && out.stripeMovements.length) {
+      out.stats = { ...out.stats, salesTotal: out.stripeStats.salesTotal, platformFees: out.stripeStats.platformFees, sellerNet: out.stripeStats.sellerNet };
+    }
+
     // Historique des ventes
     const salesResult = await pool.query(
       `SELECT
@@ -4477,9 +4505,9 @@ app.get("/api/seller/revenue", requireAuth, async (req, res) => {
         oi.customer_email AS client,
         oi.price AS price,
         oi.quantity AS quantity,
-        u.commission_percent AS platform_fee_percent,
-        ROUND((oi.price * oi.quantity * u.commission_percent / 100)::numeric, 2) AS platform_fee_amount,
-        ROUND((oi.price * oi.quantity * (1 - u.commission_percent::numeric / 100))::numeric, 2) AS seller_net_amount
+        COALESCE(oi.platform_fee_percent, u.commission_percent) AS platform_fee_percent,
+        COALESCE(oi.platform_fee_amount, ROUND((oi.price * oi.quantity * u.commission_percent / 100)::numeric, 2)) AS platform_fee_amount,
+        COALESCE(oi.seller_net_amount, ROUND((oi.price * oi.quantity * (1 - u.commission_percent::numeric / 100))::numeric, 2)) AS seller_net_amount
       FROM order_items oi
       JOIN orders o ON o.id = oi.order_id
       JOIN products p ON p.id = oi.product_id

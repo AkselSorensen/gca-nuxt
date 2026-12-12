@@ -56,6 +56,19 @@
       </div>
 
       <div class="auth-form discord-register">
+        <!-- Profil vendeur : nom de boutique et description (avant, aucun champ n'était proposé) -->
+        <div v-if="accountType === 'seller'" class="seller-fields anim-fade">
+          <div class="field">
+            <label for="reg-shop">{{ tr(`Nom de votre boutique`, `Your shop name`) }} <small>({{ tr(`facultatif`, `optional`) }})</small></label>
+            <input id="reg-shop" v-model="shopName" type="text" maxlength="60" :placeholder="tr(`ex. Atelier Nova`, `e.g. Atelier Nova`)" />
+          </div>
+          <div class="field">
+            <label for="reg-desc">{{ tr(`Description de votre activité`, `Describe what you create`) }} *</label>
+            <textarea id="reg-desc" v-model="sellerDescription" rows="4" maxlength="500" :placeholder="tr(`Présentez-vous : ce que vous créez, vos jeux ou outils, votre expérience…`, `Introduce yourself: what you create, your games or tools, your experience…`)"></textarea>
+            <small class="field-count">{{ sellerDescription.length }}/500</small>
+          </div>
+          <p v-if="sellerFieldError" class="auth-error">{{ sellerFieldError }}</p>
+        </div>
         <button class="btn-discord-main anim-up" @click="onDiscordRegister">
           <IconDiscord :size="20" />
           {{ accountType === 'seller' ? tr('S\'inscrire en tant que vendeur avec Discord', 'Sign up as a seller with Discord') : tr('S\'inscrire avec Discord', 'Sign up with Discord') }}
@@ -299,7 +312,14 @@ function confirmTerms() {
 
 // Inscription Discord : les vendeurs doivent d'abord accepter le contrat
 const pendingDiscordRedirect = ref(false)
+const sellerFieldError = ref('')
 function onDiscordRegister() {
+  sellerFieldError.value = ''
+  // Vendeur : une description est demandée (elle sert à valider la demande)
+  if (accountType.value === 'seller' && sellerDescription.value.trim().length < 15) {
+    sellerFieldError.value = tr('Décrivez votre activité en quelques phrases (15 caractères minimum).', 'Describe what you do in a few sentences (15 characters minimum).')
+    return
+  }
   if (accountType.value === 'seller' && !termsAccepted.value) {
     pendingDiscordRedirect.value = true
     showTerms.value = true
@@ -432,6 +452,14 @@ onMounted(async () => {
 .option-card span { font-size:.75rem;color:var(--text-muted); }
 .auth-form { display:grid;gap:16px; }
 .discord-register { margin-top:20px; }
+.seller-fields { display:grid;gap:14px;margin-bottom:14px; }
+.seller-fields .field { display:grid;gap:6px; }
+.seller-fields label { font-size:.82rem;font-weight:600; }
+.seller-fields label small { color:var(--text-muted);font-weight:400; }
+.seller-fields input, .seller-fields textarea { padding:11px 14px;border-radius:8px;border:1px solid var(--border);background:var(--bg-surface);color:var(--text);font-size:.9rem;outline:none;font-family:inherit; }
+.seller-fields input:focus, .seller-fields textarea:focus { border-color:var(--primary); }
+.seller-fields textarea { resize:vertical;min-height:96px; }
+.field-count { text-align:right;color:var(--text-muted);font-size:.72rem; }
 .discord-note { margin:0; text-align:center; color:var(--text-muted); font-size:.78rem; }
 .btn-discord-main { display:flex;align-items:center;justify-content:center;gap:10px;padding:14px;border-radius:10px;border:none;background:linear-gradient(135deg,#5865f2,#4752c4);color:#fff;font-size:.95rem;font-weight:700;cursor:pointer;transition:filter .2s,transform .2s;font-family:inherit;box-shadow:0 8px 24px rgba(88,101,242,0.25); }
 .btn-discord-main:hover { filter:brightness(1.1); transform:translateY(-1px); }
