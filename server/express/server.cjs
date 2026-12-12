@@ -564,7 +564,7 @@ async function maintenanceMiddleware(req, res, next) {
       // Note: we can't always bypass just based on session if the page is requested directly 
       // without session loaded yet by express, but express-session runs before this middleware,
       // so req.session.user should be available.
-      if (user && user.role === "admin") {
+      if (user && (user.role === "admin" || user.role === "seller")) {
         return next();
       }
 

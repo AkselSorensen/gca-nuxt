@@ -13,7 +13,7 @@ export async function isMaintenanceOn(): Promise<boolean> {
 
 /** Refuse la connexion / inscription d'un non-admin pendant la maintenance. */
 export async function assertCanSignIn(role?: string | null) {
-  if (role === 'admin') return
+  if (role === 'admin' || role === 'seller') return
   if (await isMaintenanceOn()) {
     throw createError({ statusCode: 503, statusMessage: 'Service en maintenance', data: { message: 'Site en maintenance : seule la connexion administrateur est disponible.' } })
   }
