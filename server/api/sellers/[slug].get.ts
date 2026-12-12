@@ -30,6 +30,7 @@ async function loadSeller(slug: string) {
     ),
     query(
       `SELECT COALESCE(SUM(oi.quantity), 0) AS units_sold,
+              (SELECT COALESCE(legacy_sales, 0) FROM users WHERE id = $1) AS legacy_sales,
               COALESCE(SUM(oi.price * oi.quantity), 0) AS total_revenue,
               COALESCE(SUM(ROUND((oi.price * oi.quantity * (1 - u.commission_percent::numeric / 100))::numeric, 2)), 0) AS seller_net_revenue
        FROM order_items oi
@@ -69,7 +70,8 @@ async function loadSeller(slug: string) {
       discordTag: seller.discord_tag || '',
       discordLinked: !!seller.discord_id,
       joinedAt: seller.created_at,
-      totalUnitsSold: parseInt(stats.units_sold || 0),
+      // Ventes réalisées avant GSA (reprise de l'historique) + ventes enregistrées ici
+      totalUnitsSold: parseInt(stats.units_sold || 0) + parseInt(stats.legacy_sales || 0),
       totalRevenue: parseFloat(stats.total_revenue || 0),
       sellerNetRevenue: parseFloat(stats.seller_net_revenue || 0),
       avgRating: avg > 0 ? Number(avg.toFixed(2)) : null,
