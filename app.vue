@@ -1,5 +1,5 @@
 <template>
-  <div v-if="((maintenance.enabled && !isAdminSession) || route.query.maintenancePreview === '1') && route.path !== '/admin' && !(route.path === '/login' && route.query.admin === '1') && !sellerOpenRoute" class="maintenance-screen">
+  <div v-if="((maintenance.enabled && !isAdminSession && !isSellerSession) || route.query.maintenancePreview === '1') && route.path !== '/admin' && !(route.path === '/login' && route.query.admin === '1') && !sellerOpenRoute" class="maintenance-screen">
     <!-- Compte à rebours de réouverture : vraie page de lancement par-dessus la page de maintenance -->
     <LaunchPage v-if="maintenance.launchAt && route.query.maintenancePreview !== '1'" :launch-at="maintenance.launchAt" :launch-from="maintenance.launchFrom" :message="launchMessage" />
     <div class="maintenance-noise"></div>
@@ -69,7 +69,7 @@ await refresh()
 // Un administrateur connecté garde l'accès à tout le site pendant la maintenance ;
 // seuls les visiteurs voient la page d'attente. Le cookie est relayé côté serveur pour éviter tout flash.
 const { user: authUser } = useAuth()
-const { data: me } = await useFetch<any>('/api/me', {
+const { data: me, refresh: refreshMe } = await useFetch<any>('/api/me', {
   key: 'app-session',
   headers: useRequestHeaders(['cookie']),
   immediate: maintenance.value.enabled,
@@ -85,6 +85,9 @@ const sellerOpenRoute = computed(() => {
   if (isSellerSession.value && (p.startsWith('/seller/') || p === '/profile')) return true
   return false
 })
+// Un vendeur/admin connecté ne doit jamais retomber sur la page de maintenance en changeant d'onglet :
+// si la maintenance s'active alors que la session n'est pas encore connue, on la relit
+watch(() => maintenance.value.enabled, (on) => { if (on && !me.value?.user && !authUser.value) refreshMe() })
 watch(() => route.fullPath, refresh)
 onMounted(() => {
   const timer = window.setInterval(refresh, 30000)
